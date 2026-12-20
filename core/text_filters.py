@@ -416,7 +416,7 @@ def extrair_nomes_pessoais_contextuais(texto_original):
 
 _RE_NOME_PARENTESES_ADVOGADO = re.compile(
     r"(?m)^[ \t]*(?P<nome>[A-Z\u00c0-\u00dd][A-Za-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u00ff']+(?:[ \t]+[A-Z\u00c0-\u00dd][A-Za-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u00ff']+){0,7})"
-    r"[ \t]*\([ \t]*ADVOGAD[OA][ \t]*\)[ \t]*$"
+    r"\s*\(\s*ADVOGAD[OA]\s*\)\s*$"
 )
 _RE_REPRESENTANTES_POLO_ATIVO = re.compile(
     r"(?i)REPRESENTANTES?[ \t]+POLO[ \t]+ATIVO[ \t]*:[ \t]*(?P<resto>.+)$"
@@ -449,6 +449,11 @@ def _nome_em_contexto_explicito(candidato):
     return True
 
 
+def _texto_compacto(texto):
+    """Remove linhas em branco: o PDF do PJe quebra nome, rotulo e valor em linhas soltas."""
+    return "\n".join(ln.strip() for ln in (texto or "").splitlines() if ln.strip())
+
+
 def _nomes_advogado_representante(texto_original):
     """Nome antes do rotulo: "MARDSON (ADVOGADO)" e lista de representantes do polo ativo.
 
@@ -456,7 +461,7 @@ def _nomes_advogado_representante(texto_original):
     explicito (ADVOGADO / REPRESENTANTES POLO ATIVO) ja garante que e pessoa.
     """
     achados = set()
-    texto = texto_original or ""
+    texto = _texto_compacto(texto_original)
     for m in _RE_NOME_PARENTESES_ADVOGADO.finditer(texto):
         nome = _limpar_nome_extraido(m.group("nome"))
         if nome and _nome_em_contexto_explicito(nome):
@@ -468,7 +473,7 @@ def _nomes_advogado_representante(texto_original):
         if not m:
             continue
         bloco = [m.group("resto")]
-        for prox in linhas[i + 1:i + 5]:
+        for prox in linhas[i + 1:i + 12]:
             if _RE_ROTULO_PROXIMA_LINHA.match(prox or ""):
                 break
             bloco.append(prox)
