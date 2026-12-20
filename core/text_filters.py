@@ -394,6 +394,10 @@ def extrair_nomes_pessoais_contextuais(texto_original):
         ),
     ]
 
+    # Formatos de capa do PJe: "MARDSON (ADVOGADO)" (nome antes do rotulo) e
+    # "REPRESENTANTES POLO ATIVO: - , AMARILDO - e MARDSON -".
+    nomes_encontrados.update(_nomes_advogado_representante(texto_original))
+
     for padrao in padroes:
         for match in padrao.finditer(texto_original):
             # Os padroes rodam sem distinguir maiuscula (por causa do papel: "o reu"), o que fazia
@@ -407,6 +411,78 @@ def extrair_nomes_pessoais_contextuais(texto_original):
                 nomes_encontrados.add(nome_limpo)
 
     return nomes_encontrados
+
+
+
+_RE_NOME_PARENTESES_ADVOGADO = re.compile(
+    r"(?m)^[ \t]*(?P<nome>[A-Z\u00c0-\u00dd][A-Za-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u00ff']+(?:[ \t]+[A-Z\u00c0-\u00dd][A-Za-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u00ff']+){0,7})"
+    r"\s*\(\s*ADVOGAD[OA]\s*\)\s*$"
+)
+_RE_REPRESENTANTES_POLO_ATIVO = re.compile(
+    r"(?i)REPRESENTANTES?[ \t]+POLO[ \t]+ATIVO[ \t]*:[ \t]*(?P<resto>.+)$"
+)
+_RE_ROTULO_PROXIMA_LINHA = re.compile(r"^[ \t]*[A-Z\u00c0-\u00dd]{2,}[^\n:]*:")
+_RE_TOKEN_NOME_SIMPLES = re.compile(r"[A-Z\u00c0-\u00dd][A-Za-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u00ff']+")
+
+
+def _nome_em_contexto_explicito(candidato):
+    """Aceita nome de um so token ("MARDSON") porque o rotulo ja o qualifica como pessoa.
+
+    Reaproveita as listas de bloqueio do filtro generico; so dispensa a exigencia de
+    duas palavras que _nome_parece_pessoa_fisica faz para nomes soltos no texto.
+    """
+    if not candidato or "<" in candidato or ">" in candidato:
+        return False
+    tokens = re.findall(r"[A-Za-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u00ff]+", candidato)
+    if not tokens:
+        return False
+    normalizado = _normalizar_texto_para_filtro(candidato)
+    if normalizado in _BLOQUEIO_SEMANTICO_NOME_NORMALIZADO:
+        return False
+    for termo in PALAVRAS_NAO_NOME_GENERICAS + TERMOS_INDICADORES_PJ:
+        if _contem_termo_normalizado(normalizado, termo):
+            return False
+    # Palavra solta de termos_comuns.txt ou PALAVRAS_NUNCA_NOME nao e nome ("TESTEMUNHA OUVIDA EM JUIZO").
+    for token in tokens:
+        if _normalizar_token_nome(token) in _NAO_ABSORVER_NO_NOME:
+            return False
+    return True
+
+
+def _texto_compacto(texto):
+    """Remove linhas em branco: o PDF do PJe quebra nome, rotulo e valor em linhas soltas."""
+    return "\n".join(ln.strip() for ln in (texto or "").splitlines() if ln.strip())
+
+
+def _nomes_advogado_representante(texto_original):
+    """Nome antes do rotulo: "MARDSON (ADVOGADO)" e lista de representantes do polo ativo.
+
+    O nome em caixa alta aqui passa sem exigir palavra da lista de nomes comuns: o rotulo
+    explicito (ADVOGADO / REPRESENTANTES POLO ATIVO) ja garante que e pessoa.
+    """
+    achados = set()
+    texto = _texto_compacto(texto_original)
+    for m in _RE_NOME_PARENTESES_ADVOGADO.finditer(texto):
+        nome = _limpar_nome_extraido(m.group("nome"))
+        if nome and _nome_em_contexto_explicito(nome):
+            achados.add(nome)
+
+    linhas = texto.splitlines()
+    for i, linha in enumerate(linhas):
+        m = _RE_REPRESENTANTES_POLO_ATIVO.search(linha)
+        if not m:
+            continue
+        bloco = [m.group("resto")]
+        for prox in linhas[i + 1:i + 12]:
+            if _RE_ROTULO_PROXIMA_LINHA.match(prox or ""):
+                break
+            bloco.append(prox)
+        for bruto in re.split(r"[,;\-]|\s+e\s+|\s+E\s+", " ".join(bloco)):
+            for token in _RE_TOKEN_NOME_SIMPLES.findall(bruto or ""):
+                nome = _limpar_nome_extraido(token)
+                if nome and _nome_em_contexto_explicito(nome):
+                    achados.add(nome)
+    return achados
 
 
 def aplicar_nomes_extraidos(rastreado, nomes_extraidos, placeholder):
