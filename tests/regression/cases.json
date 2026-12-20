@@ -1,4 +1,4 @@
-﻿[
+[
   {
     "id": "cpf_cin_rotulo",
     "input": "CPF: 926.511.422-72; CIN 12345678909"
@@ -143,13 +143,22 @@
   },
   {
     "id": "revisao_nomes_manuais",
-    "nomes_manuais": ["Schietti", "jose antonio kerber"],
+    "nomes_manuais": [
+      "Schietti",
+      "jose antonio kerber"
+    ],
     "input": "O Ministro SCHIETTI votou. Depois, Schietti divergiu. Kowalski Engenharia Ltda contratou José Antônio Kerber."
   },
   {
     "id": "revisao_nao_tarjar",
-    "nomes_manuais": ["Wosniak"],
-    "nao_tarjar": ["Lima", "926.511.422-72", "Ana Wosniak"],
+    "nomes_manuais": [
+      "Wosniak"
+    ],
+    "nao_tarjar": [
+      "Lima",
+      "926.511.422-72",
+      "Ana Wosniak"
+    ],
     "input": "AUTOR: JOAO LIMA\nO autor João Lima, CPF 926.511.422-72, citou Lima (2017). Pedro Wosniak e Ana Wosniak depuseram."
   },
   {
@@ -223,5 +232,17 @@
   {
     "id": "autor_sem_virgula_antes_do_verbo",
     "input": "AUTOR: JOAO PEDRO KOWALCZYK requer o benefício.\nPACIENTE: Marcos Antonio Zielinski impetra habeas corpus.\nREQUERENTE: Maria das Dores Kowalska"
+  },
+  {
+    "id": "advogado_nome_antes_do_rotulo",
+    "input": "Partes Procurador/Terceiro vinculado\n\nMARDSON (ADVOGADO)\n\nAMARILDO (ADVOGADO)"
+  },
+  {
+    "id": "representantes_polo_ativo_quebrado_em_duas_linhas",
+    "input": "POLO ATIVO:\nREPRESENTANTES POLO ATIVO: - , AMARILDO -\ne MARDSON -\nPOLO PASSIVO: INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS"
+  },
+  {
+    "id": "advogado_rotulo_sem_nome_parecer_pessoa",
+    "input": "TESTEMUNHA OUVIDA EM JUIZO (ADVOGADO)"
   }
 ]

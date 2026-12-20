@@ -43,24 +43,24 @@
     "output": "<OAB>; <OAB>; <OAB>",
     "entities": [
       {
-        "entity": "TERMO_COMUM",
-        "text": "OAB"
-      },
-      {
         "entity": "OAB_NUMBER",
         "text": "OAB/GO Nº 49.904"
+      },
+      {
+        "entity": "TERMO_COMUM",
+        "text": "OAB"
       },
       {
         "entity": "SAFE_LOCATION",
         "text": "GO"
       },
       {
-        "entity": "TERMO_COMUM",
-        "text": "OAB"
-      },
-      {
         "entity": "OAB_NUMBER",
         "text": "OAB 49904/GO"
+      },
+      {
+        "entity": "TERMO_COMUM",
+        "text": "OAB"
       },
       {
         "entity": "SAFE_LOCATION",
@@ -71,12 +71,12 @@
         "text": "GO"
       },
       {
-        "entity": "TERMO_COMUM",
-        "text": "OAB"
-      },
-      {
         "entity": "OAB_NUMBER",
         "text": "OAB GO 49904"
+      },
+      {
+        "entity": "TERMO_COMUM",
+        "text": "OAB"
       },
       {
         "entity": "SAFE_LOCATION",
@@ -91,7 +91,7 @@
   {
     "id": "oab_uf_numero_com_contexto",
     "input": "REPRESENTANTES POLO ATIVO: FULANO - GO20508 e BELTRANO - GO38362",
-    "output": "REPRESENTANTES POLO ATIVO: FULANO - <OAB> e BELTRANO - <OAB>",
+    "output": "REPRESENTANTES POLO ATIVO: <NOME> - <OAB> e <NOME> - <OAB>",
     "entities": [
       {
         "entity": "TERMO_COMUM",
@@ -99,11 +99,19 @@
       },
       {
         "entity": "TERMO_COMUM",
-        "text": "POLO ATIVO"
+        "text": "ATIVO"
+      },
+      {
+        "entity": "NOME",
+        "text": "FULANO"
       },
       {
         "entity": "OAB_NUMBER",
         "text": "GO20508"
+      },
+      {
+        "entity": "NOME",
+        "text": "BELTRANO"
       },
       {
         "entity": "OAB_NUMBER",
@@ -135,12 +143,12 @@
         "text": "Professora"
       },
       {
-        "entity": "TERMO_COMUM",
-        "text": "CEP"
-      },
-      {
         "entity": "CEP_NUMBER",
         "text": "CEP: 69306-685"
+      },
+      {
+        "entity": "TERMO_COMUM",
+        "text": "CEP"
       }
     ]
   },
@@ -224,6 +232,10 @@
         "text": "autor"
       },
       {
+        "entity": "NOME",
+        "text": "Ejohnson Rodrigues Souza"
+      },
+      {
         "entity": "ESTADO_CIVIL",
         "text": "solteiro"
       },
@@ -238,10 +250,6 @@
       {
         "entity": "LOCATION",
         "text": "Justiça"
-      },
-      {
-        "entity": "NOME",
-        "text": "Ejohnson Rodrigues Souza"
       }
     ]
   },
@@ -251,6 +259,10 @@
     "output": "<NOME> (REU)\nINSTITUTO BRASILEIRO DO MEIO AMBIENTE E DOS RECURSOS NATURAIS RENOVAVEIS (AUTOR)",
     "entities": [
       {
+        "entity": "NOME",
+        "text": "ANTONIO MARCOS MACIEL FERNANDES"
+      },
+      {
         "entity": "TERMO_COMUM",
         "text": "REU"
       },
@@ -259,16 +271,12 @@
         "text": "INSTITUTO"
       },
       {
-        "entity": "LEGAL_TITLE",
-        "text": "AUTOR"
-      },
-      {
         "entity": "TERMO_COMUM",
         "text": "AUTOR"
       },
       {
-        "entity": "NOME",
-        "text": "ANTONIO MARCOS MACIEL FERNANDES"
+        "entity": "LEGAL_TITLE",
+        "text": "AUTOR"
       }
     ]
   },
@@ -278,32 +286,32 @@
     "output": "REQUERIDO: <NOME>. O réu <NOME> apresentou contestação.",
     "entities": [
       {
-        "entity": "LEGAL_TITLE",
-        "text": "REQUERIDO"
-      },
-      {
         "entity": "TERMO_COMUM",
         "text": "REQUERIDO"
       },
       {
-        "entity": "TERMO_COMUM",
-        "text": "réu"
-      },
-      {
         "entity": "LEGAL_TITLE",
-        "text": "réu"
-      },
-      {
-        "entity": "TERMO_COMUM",
-        "text": "contestação"
+        "text": "REQUERIDO"
       },
       {
         "entity": "NOME",
         "text": "ANTONIO MARCOS MACIEL FERNANDES"
       },
       {
+        "entity": "LEGAL_TITLE",
+        "text": "réu"
+      },
+      {
+        "entity": "TERMO_COMUM",
+        "text": "réu"
+      },
+      {
         "entity": "NOME",
         "text": "ANTÔNIO MARCOS MACIEL FERNANDES"
+      },
+      {
+        "entity": "TERMO_COMUM",
+        "text": "contestação"
       }
     ]
   },
@@ -318,7 +326,7 @@
       },
       {
         "entity": "TERMO_COMUM",
-        "text": "POLO ATIVO"
+        "text": "ATIVO"
       },
       {
         "entity": "TERMO_COMUM",
@@ -332,20 +340,20 @@
     "output": "Sr. <NOME> compareceu à audiência.",
     "entities": [
       {
-        "entity": "TERMO_COMUM",
-        "text": "Sr"
-      },
-      {
         "entity": "LEGAL_HEADER",
         "text": "Sr."
       },
       {
         "entity": "TERMO_COMUM",
-        "text": "audiência"
+        "text": "Sr"
       },
       {
         "entity": "NOME",
         "text": "SEBASTIÃO"
+      },
+      {
+        "entity": "TERMO_COMUM",
+        "text": "audiência"
       }
     ]
   },
@@ -370,16 +378,16 @@
         "text": "relatório"
       },
       {
-        "entity": "TERMO_COMUM",
-        "text": "petição"
-      },
-      {
         "entity": "NOME",
         "text": "ANTÔNIO DE SOUZA SANTOS"
       },
       {
         "entity": "NOME",
         "text": "Antônio de Souza"
+      },
+      {
+        "entity": "TERMO_COMUM",
+        "text": "petição"
       },
       {
         "entity": "NOME",
@@ -393,11 +401,11 @@
     "output": "O réu foi condenado a pena de 5 anos. O réu <NOME> recorreu.",
     "entities": [
       {
-        "entity": "LEGAL_TITLE",
+        "entity": "TERMO_COMUM",
         "text": "réu"
       },
       {
-        "entity": "TERMO_COMUM",
+        "entity": "LEGAL_TITLE",
         "text": "réu"
       },
       {
@@ -405,11 +413,11 @@
         "text": "anos"
       },
       {
-        "entity": "LEGAL_TITLE",
+        "entity": "TERMO_COMUM",
         "text": "réu"
       },
       {
-        "entity": "TERMO_COMUM",
+        "entity": "LEGAL_TITLE",
         "text": "réu"
       },
       {
@@ -466,12 +474,12 @@
         "text": "se"
       },
       {
-        "entity": "TERMO_COMUM",
-        "text": "Lei"
-      },
-      {
         "entity": "LOCATION",
         "text": "Lei Maria da Penha"
+      },
+      {
+        "entity": "TERMO_COMUM",
+        "text": "Lei"
       },
       {
         "entity": "TERMO_COMUM",
@@ -544,32 +552,32 @@
     "output": "AUTOR: <NOME_PARTE_AUTORA>\nO autor <NOME_PARTE_AUTORA> recorreu. Segundo <NOME_PARTE_AUTORA>, houve erro.",
     "entities": [
       {
-        "entity": "LEGAL_TITLE",
-        "text": "AUTOR"
-      },
-      {
         "entity": "TERMO_COMUM",
         "text": "AUTOR"
       },
       {
         "entity": "LEGAL_TITLE",
-        "text": "autor"
-      },
-      {
-        "entity": "TERMO_COMUM",
-        "text": "autor"
-      },
-      {
-        "entity": "TERMO_COMUM",
-        "text": "Segundo"
+        "text": "AUTOR"
       },
       {
         "entity": "NOME_PARTE_AUTORA",
         "text": "JOSE KOWALCZYK DA SILVA"
       },
       {
+        "entity": "TERMO_COMUM",
+        "text": "autor"
+      },
+      {
+        "entity": "LEGAL_TITLE",
+        "text": "autor"
+      },
+      {
         "entity": "NOME_PARTE_AUTORA",
         "text": "Kowalczyk"
+      },
+      {
+        "entity": "TERMO_COMUM",
+        "text": "Segundo"
       },
       {
         "entity": "NOME_PARTE_AUTORA",
@@ -583,28 +591,28 @@
     "output": "REQUERIDO: <NOME> apresentou defesa. O requerido <NOME> contestou.",
     "entities": [
       {
+        "entity": "TERMO_COMUM",
+        "text": "REQUERIDO"
+      },
+      {
         "entity": "LEGAL_TITLE",
         "text": "REQUERIDO"
       },
       {
-        "entity": "TERMO_COMUM",
-        "text": "REQUERIDO"
+        "entity": "NOME",
+        "text": "Antonio Marcos Zwirtes"
       },
       {
         "entity": "TERMO_COMUM",
         "text": "defesa"
       },
       {
-        "entity": "LEGAL_TITLE",
-        "text": "requerido"
-      },
-      {
         "entity": "TERMO_COMUM",
         "text": "requerido"
       },
       {
-        "entity": "NOME",
-        "text": "Antonio Marcos Zwirtes"
+        "entity": "LEGAL_TITLE",
+        "text": "requerido"
       },
       {
         "entity": "NOME",
@@ -618,23 +626,27 @@
     "output": "AUTOR: <NOME_PARTE_AUTORA>\nO filho do autor juntou documentos. Filho e pai compareceram.",
     "entities": [
       {
+        "entity": "TERMO_COMUM",
+        "text": "AUTOR"
+      },
+      {
         "entity": "LEGAL_TITLE",
         "text": "AUTOR"
       },
       {
-        "entity": "TERMO_COMUM",
-        "text": "AUTOR"
+        "entity": "NOME_PARTE_AUTORA",
+        "text": "JOSE PEREIRA FILHO"
       },
       {
         "entity": "TERMO_COMUM",
         "text": "filho"
       },
       {
-        "entity": "LEGAL_TITLE",
+        "entity": "TERMO_COMUM",
         "text": "autor"
       },
       {
-        "entity": "TERMO_COMUM",
+        "entity": "LEGAL_TITLE",
         "text": "autor"
       },
       {
@@ -644,10 +656,6 @@
       {
         "entity": "TERMO_COMUM",
         "text": "Filho"
-      },
-      {
-        "entity": "NOME_PARTE_AUTORA",
-        "text": "JOSE PEREIRA FILHO"
       }
     ]
   },
@@ -659,6 +667,10 @@
       {
         "entity": "TERMO_COMUM",
         "text": "AGRAVANTE"
+      },
+      {
+        "entity": "NOME",
+        "text": "JOSE KOWALCZYK DA SILVA"
       },
       {
         "entity": "TERMO_COMUM",
@@ -677,16 +689,12 @@
         "text": "FEDERAL"
       },
       {
-        "entity": "TERMO_COMUM",
-        "text": "agravante"
-      },
-      {
-        "entity": "NOME",
-        "text": "JOSE KOWALCZYK DA SILVA"
-      },
-      {
         "entity": "NOME",
         "text": "JOANA ZWIRTES"
+      },
+      {
+        "entity": "TERMO_COMUM",
+        "text": "agravante"
       },
       {
         "entity": "NOME",
@@ -708,16 +716,16 @@
         "text": "testemunha"
       },
       {
-        "entity": "TERMO_COMUM",
-        "text": "paciente"
-      },
-      {
         "entity": "NOME",
         "text": "Pedro Henrique Wosniak"
       },
       {
         "entity": "NOME",
         "text": "Ana Kowalski"
+      },
+      {
+        "entity": "TERMO_COMUM",
+        "text": "paciente"
       },
       {
         "entity": "NOME",
@@ -747,11 +755,11 @@
         "text": "Especial"
       },
       {
-        "entity": "LEGAL_TITLE",
+        "entity": "TERMO_COMUM",
         "text": "réu"
       },
       {
-        "entity": "TERMO_COMUM",
+        "entity": "LEGAL_TITLE",
         "text": "réu"
       }
     ]
@@ -774,11 +782,11 @@
         "text": "Min"
       },
       {
-        "entity": "LEGAL_TITLE",
+        "entity": "TERMO_COMUM",
         "text": "Ministro"
       },
       {
-        "entity": "TERMO_COMUM",
+        "entity": "LEGAL_TITLE",
         "text": "Ministro"
       }
     ]
@@ -788,10 +796,6 @@
     "input": "Compareceu Heliofar de Almeida Villar, que mora com Ana Wosniak Ferreira Brzezinski.",
     "output": "<NOME> <NOME> de <NOME> <NOME>, que mora com <NOME> <NOME> <NOME> <NOME>.",
     "entities": [
-      {
-        "entity": "TERMO_COMUM",
-        "text": "mora"
-      },
       {
         "entity": "NOME",
         "text": "Compareceu"
@@ -807,6 +811,10 @@
       {
         "entity": "NOME",
         "text": "Villar"
+      },
+      {
+        "entity": "TERMO_COMUM",
+        "text": "mora"
       },
       {
         "entity": "NOME",
@@ -849,15 +857,15 @@
       },
       {
         "entity": "NOME",
-        "text": "SILVA"
-      },
-      {
-        "entity": "NOME",
         "text": "KRAUSE"
       },
       {
         "entity": "NOME",
         "text": "JOSE"
+      },
+      {
+        "entity": "NOME",
+        "text": "SILVA"
       }
     ]
   },
@@ -867,8 +875,24 @@
     "output": "<NOME> <NOME> trabalhou na <NOME> Engenharia e na <NOME> Transportes. Ele mora em Goiânia, onde <NOME> <NOME> Goiânia nasceu. A <NOME> Especial decidiu.",
     "entities": [
       {
+        "entity": "NOME",
+        "text": "Pedro"
+      },
+      {
+        "entity": "NOME",
+        "text": "Rocha"
+      },
+      {
+        "entity": "NOME",
+        "text": "Rocha"
+      },
+      {
         "entity": "TERMO_COMUM",
         "text": "Engenharia"
+      },
+      {
+        "entity": "NOME",
+        "text": "Silva"
       },
       {
         "entity": "TERMO_COMUM",
@@ -883,38 +907,6 @@
         "text": "Goiânia"
       },
       {
-        "entity": "SAFE_LOCATION",
-        "text": "Goiânia"
-      },
-      {
-        "entity": "LOCATION",
-        "text": "Goiânia"
-      },
-      {
-        "entity": "TERMO_COMUM",
-        "text": "Especial"
-      },
-      {
-        "entity": "ORGANIZACAO_CONHECIDA",
-        "text": "Especial"
-      },
-      {
-        "entity": "NOME",
-        "text": "Pedro"
-      },
-      {
-        "entity": "NOME",
-        "text": "Rocha"
-      },
-      {
-        "entity": "NOME",
-        "text": "Rocha"
-      },
-      {
-        "entity": "NOME",
-        "text": "Silva"
-      },
-      {
         "entity": "NOME",
         "text": "José"
       },
@@ -923,8 +915,24 @@
         "text": "Costa"
       },
       {
+        "entity": "SAFE_LOCATION",
+        "text": "Goiânia"
+      },
+      {
+        "entity": "LOCATION",
+        "text": "Goiânia"
+      },
+      {
         "entity": "NOME",
         "text": "Corte"
+      },
+      {
+        "entity": "TERMO_COMUM",
+        "text": "Especial"
+      },
+      {
+        "entity": "ORGANIZACAO_CONHECIDA",
+        "text": "Especial"
       }
     ]
   },
@@ -1181,11 +1189,11 @@
     "output": "AUTOR: <NOME_PARTE_AUTORA> LIMA\nO autor <NOME_PARTE_AUTORA> Lima, CPF 926.511.422-72, citou Lima (2017). <NOME> <NOME> e Ana Wosniak depuseram.",
     "entities": [
       {
-        "entity": "LEGAL_TITLE",
+        "entity": "TERMO_COMUM",
         "text": "AUTOR"
       },
       {
-        "entity": "TERMO_COMUM",
+        "entity": "LEGAL_TITLE",
         "text": "AUTOR"
       },
       {
@@ -1193,11 +1201,11 @@
         "text": "JOAO"
       },
       {
-        "entity": "LEGAL_TITLE",
+        "entity": "TERMO_COMUM",
         "text": "autor"
       },
       {
-        "entity": "TERMO_COMUM",
+        "entity": "LEGAL_TITLE",
         "text": "autor"
       },
       {
@@ -1306,11 +1314,11 @@
         "text": "mãe"
       },
       {
-        "entity": "LEGAL_TITLE",
+        "entity": "TERMO_COMUM",
         "text": "autora"
       },
       {
-        "entity": "TERMO_COMUM",
+        "entity": "LEGAL_TITLE",
         "text": "autora"
       },
       {
@@ -1373,11 +1381,11 @@
         "text": "perito do Juízo"
       },
       {
-        "entity": "LEGAL_TITLE",
+        "entity": "TERMO_COMUM",
         "text": "perito"
       },
       {
-        "entity": "TERMO_COMUM",
+        "entity": "LEGAL_TITLE",
         "text": "perito"
       },
       {
@@ -1397,11 +1405,11 @@
         "text": "tutela"
       },
       {
-        "entity": "LEGAL_TITLE",
+        "entity": "TERMO_COMUM",
         "text": "perito"
       },
       {
-        "entity": "TERMO_COMUM",
+        "entity": "LEGAL_TITLE",
         "text": "perito"
       },
       {
@@ -1650,11 +1658,11 @@
     "output": "AUTOR: <NOME_PARTE_AUTORA>, brasileiro, solteiro, lavrador, residente em Campo Verde/MT, requer o benefício. O autor <NOME_PARTE_AUTORA> é segurado.\nPACIENTE: <NOME>, preso preventivamente, impetra habeas corpus.",
     "entities": [
       {
-        "entity": "LEGAL_TITLE",
+        "entity": "TERMO_COMUM",
         "text": "AUTOR"
       },
       {
-        "entity": "TERMO_COMUM",
+        "entity": "LEGAL_TITLE",
         "text": "AUTOR"
       },
       {
@@ -1809,11 +1817,11 @@
         "text": "STF"
       },
       {
-        "entity": "LEGAL_TITLE",
+        "entity": "TERMO_COMUM",
         "text": "Relator"
       },
       {
-        "entity": "TERMO_COMUM",
+        "entity": "LEGAL_TITLE",
         "text": "Relator"
       },
       {
@@ -1881,11 +1889,11 @@
         "text": "Turma"
       },
       {
-        "entity": "LEGAL_TITLE",
+        "entity": "TERMO_COMUM",
         "text": "Relator"
       },
       {
-        "entity": "TERMO_COMUM",
+        "entity": "LEGAL_TITLE",
         "text": "Relator"
       },
       {
@@ -1893,11 +1901,11 @@
         "text": "JUIZ FEDERAL"
       },
       {
-        "entity": "LEGAL_TITLE",
+        "entity": "TERMO_COMUM",
         "text": "JUIZ"
       },
       {
-        "entity": "TERMO_COMUM",
+        "entity": "LEGAL_TITLE",
         "text": "JUIZ"
       },
       {
@@ -1953,11 +1961,11 @@
         "text": "termos"
       },
       {
-        "entity": "LEGAL_TITLE",
+        "entity": "TERMO_COMUM",
         "text": "Ministro"
       },
       {
-        "entity": "TERMO_COMUM",
+        "entity": "LEGAL_TITLE",
         "text": "Ministro"
       },
       {
@@ -2260,11 +2268,11 @@
         "text": "Advogado"
       },
       {
-        "entity": "LEGAL_TITLE",
+        "entity": "TERMO_COMUM",
         "text": "Procurador"
       },
       {
-        "entity": "TERMO_COMUM",
+        "entity": "LEGAL_TITLE",
         "text": "Procurador"
       },
       {
@@ -2288,19 +2296,19 @@
         "text": "ação"
       },
       {
-        "entity": "LEGAL_TITLE",
-        "text": "autora"
-      },
-      {
         "entity": "TERMO_COMUM",
         "text": "autora"
       },
       {
         "entity": "LEGAL_TITLE",
+        "text": "autora"
+      },
+      {
+        "entity": "TERMO_COMUM",
         "text": "procurador"
       },
       {
-        "entity": "TERMO_COMUM",
+        "entity": "LEGAL_TITLE",
         "text": "procurador"
       },
       {
@@ -2343,11 +2351,11 @@
     "output": "AUTOR: <NOME_PARTE_AUTORA> requer o benefício.\nPACIENTE: <NOME> impetra habeas corpus.\nREQUERENTE: <NOME_PARTE_AUTORA>",
     "entities": [
       {
-        "entity": "LEGAL_TITLE",
+        "entity": "TERMO_COMUM",
         "text": "AUTOR"
       },
       {
-        "entity": "TERMO_COMUM",
+        "entity": "LEGAL_TITLE",
         "text": "AUTOR"
       },
       {
@@ -2385,6 +2393,127 @@
       {
         "entity": "NOME_PARTE_AUTORA",
         "text": "Maria das Dores Kowalska"
+      }
+    ]
+  },
+  {
+    "id": "advogado_nome_antes_do_rotulo",
+    "input": "Partes Procurador/Terceiro vinculado\n\nMARDSON (ADVOGADO)\n\nAMARILDO (ADVOGADO)",
+    "output": "Partes Procurador/Terceiro vinculado\n\n<NOME> (ADVOGADO)\n\n<NOME> (ADVOGADO)",
+    "entities": [
+      {
+        "entity": "LEGAL_TITLE",
+        "text": "Partes"
+      },
+      {
+        "entity": "TERMO_COMUM",
+        "text": "Partes"
+      },
+      {
+        "entity": "LEGAL_TITLE",
+        "text": "Procurador"
+      },
+      {
+        "entity": "TERMO_COMUM",
+        "text": "Procurador"
+      },
+      {
+        "entity": "TERMO_COMUM",
+        "text": "Terceiro vinculado"
+      },
+      {
+        "entity": "NOME",
+        "text": "MARDSON"
+      },
+      {
+        "entity": "LEGAL_TITLE",
+        "text": "ADVOGADO"
+      },
+      {
+        "entity": "TERMO_COMUM",
+        "text": "ADVOGADO"
+      },
+      {
+        "entity": "NOME",
+        "text": "AMARILDO"
+      },
+      {
+        "entity": "TERMO_COMUM",
+        "text": "ADVOGADO"
+      },
+      {
+        "entity": "LEGAL_TITLE",
+        "text": "ADVOGADO"
+      }
+    ]
+  },
+  {
+    "id": "representantes_polo_ativo_quebrado_em_duas_linhas",
+    "input": "POLO ATIVO:\nREPRESENTANTES POLO ATIVO: - , AMARILDO -\ne MARDSON -\nPOLO PASSIVO: INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS",
+    "output": "POLO ATIVO:\nREPRESENTANTES POLO ATIVO: - , <NOME> -\ne <NOME> -\nPOLO PASSIVO: INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS",
+    "entities": [
+      {
+        "entity": "TERMO_COMUM",
+        "text": "POLO"
+      },
+      {
+        "entity": "TERMO_COMUM",
+        "text": "ATIVO"
+      },
+      {
+        "entity": "TERMO_COMUM",
+        "text": "POLO"
+      },
+      {
+        "entity": "TERMO_COMUM",
+        "text": "ATIVO"
+      },
+      {
+        "entity": "NOME",
+        "text": "AMARILDO"
+      },
+      {
+        "entity": "NOME",
+        "text": "MARDSON"
+      },
+      {
+        "entity": "TERMO_COMUM",
+        "text": "POLO"
+      },
+      {
+        "entity": "TERMO_COMUM",
+        "text": "PASSIVO"
+      },
+      {
+        "entity": "TERMO_COMUM",
+        "text": "INSTITUTO NACIONAL DO SEGURO SOCIAL"
+      },
+      {
+        "entity": "TERMO_COMUM",
+        "text": "INSS"
+      },
+      {
+        "entity": "ORGANIZACAO_CONHECIDA",
+        "text": "INSS"
+      }
+    ]
+  },
+  {
+    "id": "advogado_rotulo_sem_nome_parecer_pessoa",
+    "input": "TESTEMUNHA OUVIDA EM JUIZO (ADVOGADO)",
+    "output": "TESTEMUNHA OUVIDA EM JUIZO (ADVOGADO)",
+    "entities": [
+      {
+        "entity": "TERMO_COMUM",
+        "text": "TESTEMUNHA"
+      },
+      {
+        "entity": "LEGAL_TITLE",
+        "text": "ADVOGADO"
+      },
+      {
+        "entity": "TERMO_COMUM",
+        "text": "ADVOGADO"
       }
     ]
   }
