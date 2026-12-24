@@ -505,7 +505,12 @@ curl -X POST "http://localhost:7860/api/v1/pdf-tarjado" -F "file=@peticao_inicia
 
 Páginas que o motor não consegue ler são identificadas por `core/pdf_texto.py`: página digitalizada ou captura de tela (uma imagem com mais de 25% da página e quase nenhum texto sobre ela) e página de **texto ilegível** (fonte sem tabela de caracteres: na tela o texto se lê, mas a extração devolve códigos de controle, como nas telas do registro civil anexadas a processos do INSS). O `/api/v1/anonimizar-arquivo` informa essas páginas no campo `paginas_nao_tarjaveis` (`{"texto_ilegivel": [...], "imagem": [...]}`); o `/api/v1/pdf-tarjado` as cobre por inteiro com `-F "cobrir_paginas_nao_tarjaveis=true"` (texto, imagens e desenhos são removidos e a página, pintada de preto, recebe o aviso "Página ocultada para proteger dados pessoais", com o motivo — imagem ou fonte que o anonimizador não consegue ler — e a orientação de consultar o documento original) e, sem a opção, lista as que ficaram sem tarja no cabeçalho `X-Paginas-Nao-Tarjadas`. Na Interface Web Nativa, o aviso aparece no painel **Revisão da Anonimização**, com a opção de cobrir já marcada.
 
-Limites: texto dentro de imagem (PDF digitalizado sem OCR) não é lido nem tarjado, só coberto com a página inteira; anotações e comentários do PDF não são tratados; em PDF que justifica o texto com o operador `Tw`, o texto restante pode se deslocar visualmente para baixo de uma tarja (o conteúdo removido continua correto).
+O que o PDF guarda fora do texto das páginas também é tratado:
+
+- **Campos de formulário e anotações** visíveis são incorporados à página e tarjados como o restante do texto; o que não é sensível continua visível, e o arquivo deixa de ser preenchível. Os ocultos são apagados, assim como o conteúdo das notas. Se a incorporação alterar o texto extraído (o que deslocaria as tarjas), os campos e anotações são apagados inteiros e o servidor registra um aviso.
+- **São apagados:** links (menos os saltos entre páginas do próprio PDF), marcadores (índice lateral), anexos, miniaturas de página, formulário XFA e o texto alternativo de PDF marcado (o arquivo perde as marcas de acessibilidade).
+
+Limites: texto dentro de imagem (PDF digitalizado sem OCR, carimbo ou assinatura desenhada) não é lido nem tarjado, só coberto com a página inteira quando ela é uma imagem; em PDF que justifica o texto com o operador `Tw`, o texto restante pode se deslocar visualmente para baixo de uma tarja (o conteúdo removido continua correto).
 
 ##### 4. Revisão humana: `nomes_manuais` e `nao_tarjar`
 Os endpoints de texto, de arquivo e de PDF tarjado (e o microserviço `api_anonimizador.py`) aceitam dois campos opcionais:

@@ -197,6 +197,182 @@ def test_pdf_tarjado_recusa_outro_formato():
     print("[OK] Formato diferente de PDF recusado com 400.")
 
 
+_DADOS_FORA_DA_PAGINA = ("KOWALCZYK", "926.511.422-72")
+
+
+def _pagina_com_autor(rotacao=0):
+    documento = fitz.open()
+    pagina = documento.new_page()
+    pagina.insert_text((72, 72), "AUTOR: JOAO PEDRO KOWALCZYK", fontsize=11)
+    pagina.set_rotation(rotacao)
+    return documento, pagina
+
+
+def _campo(pagina, nome, valor, y, **atributos):
+    campo = fitz.Widget()
+    campo.field_name, campo.field_type, campo.field_value = nome, fitz.PDF_WIDGET_TYPE_TEXT, valor
+    campo.rect = fitz.Rect(72, y, 420, y + 24)
+    for atributo, valor_atributo in atributos.items():
+        setattr(campo, atributo, valor_atributo)
+    pagina.add_widget(campo)
+
+
+def _tarjar(conteudo, **dados):
+    resposta = client.post("/api/v1/pdf-tarjado", files={"file": ("peca.pdf", conteudo, "application/pdf")}, data=dados)
+    assert resposta.status_code == 200, resposta.text
+    return resposta.content
+
+
+def _sobras(conteudo, termos=_DADOS_FORA_DA_PAGINA):
+    """Termos que continuam em qualquer objeto do arquivo (não só no texto visível das páginas)."""
+    with fitz.open(stream=conteudo, filetype="pdf") as documento:
+        partes = ["".join(pagina.get_text() for pagina in documento).encode()]
+        for xref in range(1, documento.xref_length()):
+            partes.append(documento.xref_object(xref).encode())
+            if documento.xref_is_stream(xref):
+                partes.append(documento.xref_stream(xref) or b"")
+    bruto = b"\n".join(partes)
+    # O texto também pode estar gravado em hexadecimal (<4B4F...>).
+    return [t for t in termos if t.encode() in bruto or t.encode().hex().encode() in bruto.lower()]
+
+
+def _texto(conteudo):
+    with fitz.open(stream=conteudo, filetype="pdf") as documento:
+        return "".join(pagina.get_text() for pagina in documento)
+
+
+def test_campos_de_formulario():
+    for rotacao in (0, 90):
+        documento, pagina = _pagina_com_autor(rotacao)
+        _campo(pagina, "nome", "JOAO PEDRO KOWALCZYK", 200)
+        _campo(pagina, "cpf", "CPF 926.511.422-72", 240)
+        _campo(pagina, "pedido", "Beneficio assistencial", 280)
+        documento.new_page().insert_text((72, 72), "A testemunha Joana Wosniak compareceu.", fontsize=11)
+        saida = _tarjar(documento.tobytes())
+        termos = _DADOS_FORA_DA_PAGINA + ("Wosniak",)
+        assert not _sobras(saida, termos), f"Rotação {rotacao}: {_sobras(saida, termos)} continua no PDF"
+        assert "Beneficio assistencial" in _texto(saida), "Campo sem dado pessoal foi apagado"
+        assert "compareceu" in _texto(saida), "Tarja saiu do lugar na página seguinte"
+    print("[OK] Campos de formulário: dado sensível retirado, o restante continua visível.")
+
+
+def test_anotacoes():
+    # Anotações e campos intercalados: a ordem do texto precisa se manter para a tarja não sair do lugar.
+    documento, pagina = _pagina_com_autor()
+    _campo(pagina, "nome", "JOAO PEDRO KOWALCZYK", 200)
+    pagina.add_freetext_annot(fitz.Rect(72, 300, 500, 330), "Primeira KOWALCZYK")
+    _campo(pagina, "cpf", "CPF 926.511.422-72", 240)
+    pagina.add_freetext_annot(fitz.Rect(72, 340, 500, 370), "Segunda anotacao")
+    nota = pagina.add_text_annot((300, 100), "Ligar para JOAO PEDRO KOWALCZYK")
+    nota.set_info(title="JOAO PEDRO KOWALCZYK")
+    nota.update()
+    saida = _tarjar(documento.tobytes())
+    assert not _sobras(saida), f"{_sobras(saida)} continua no PDF"
+    assert "Segunda anotacao" in _texto(saida), "Anotação sem dado pessoal foi apagada"
+    print("[OK] Anotações e notas: conteúdo sensível retirado.")
+
+
+def test_plano_alternativo_quando_incorporar_muda_o_texto():
+    documento, pagina = _pagina_com_autor()
+    _campo(pagina, "nome", "JOAO PEDRO KOWALCZYK", 200)
+    _campo(pagina, "pedido", "Beneficio assistencial", 240)
+    conteudo = documento.tobytes()
+
+    incorporar = fitz.Document.bake
+
+    def incorporar_mudando_o_texto(doc, **opcoes):
+        incorporar(doc, **opcoes)
+        doc[0].insert_text((72, 400), "texto a mais")
+
+    fitz.Document.bake = incorporar_mudando_o_texto
+    try:
+        saida = _tarjar(conteudo)
+    finally:
+        fitz.Document.bake = incorporar
+    assert not _sobras(saida), f"{_sobras(saida)} continua no PDF"
+    texto = _texto(saida)
+    assert "AUTOR:" in texto and "texto a mais" not in texto, texto
+    assert "Beneficio assistencial" not in texto, "No plano alternativo o campo é apagado inteiro"
+    print("[OK] Plano alternativo: campos apagados inteiros, sem vazamento.")
+
+
+def test_campos_e_anotacoes_ocultos():
+    documento, pagina = _pagina_com_autor()
+    for i in range(2):
+        _campo(pagina, f"oculto{i}", "RESERVADO KOWALCZYK", 200 + 40 * i, field_display=1)
+        oculta = pagina.add_freetext_annot(fitz.Rect(72, 300 + 40 * i, 500, 330 + 40 * i), "RESERVADO")
+        oculta.set_flags(fitz.PDF_ANNOT_IS_HIDDEN)
+        oculta.update()
+    saida = _tarjar(documento.tobytes())
+    assert "RESERVADO" not in _texto(saida), "Conteúdo oculto passou a aparecer"
+    assert not _sobras(saida), f"{_sobras(saida)} continua no PDF"
+    print("[OK] Campos e anotações ocultos: retirados sem aparecer.")
+
+
+def test_links_marcadores_e_anexos():
+    documento, _ = _pagina_com_autor()
+    documento.new_page().insert_text((72, 72), "Pagina dois", fontsize=11)
+    pagina = documento[0]
+    documento.set_toc([[1, "Peticao de JOAO PEDRO KOWALCZYK", 1]])
+    for y, uri in ((170, "mailto:KOWALCZYK@exemplo.com"), (195, "https://exemplo.com/KOWALCZYK")):
+        pagina.insert_link({"kind": fitz.LINK_URI, "from": fitz.Rect(72, y, 200, y + 20), "uri": uri})
+    pagina.insert_link({"kind": fitz.LINK_GOTO, "from": fitz.Rect(72, 230, 200, 250), "page": 1})
+    documento.embfile_add("dados.txt", b"CPF 926.511.422-72 KOWALCZYK")
+    pagina.add_file_annot((300, 100), b"KOWALCZYK", "KOWALCZYK.txt")
+    saida = _tarjar(documento.tobytes())
+    assert not _sobras(saida), f"{_sobras(saida)} continua no PDF"
+    with fitz.open(stream=saida, filetype="pdf") as tarjado:
+        assert tarjado.get_toc() == [], tarjado.get_toc()
+        assert tarjado.embfile_count() == 0, tarjado.embfile_names()
+        assert [link["kind"] for link in tarjado[0].get_links()] == [fitz.LINK_GOTO], tarjado[0].get_links()
+    print("[OK] Links externos, marcadores e anexos retirados; salto entre páginas preservado.")
+
+
+def test_texto_alternativo_formulario_xfa_e_miniatura():
+    documento, pagina = _pagina_com_autor()
+    catalogo = documento.pdf_catalog()
+    estrutura = documento.get_new_xref()
+    documento.update_object(
+        estrutura, "<</Type/StructTreeRoot/K<</Type/StructElem/S/Figure/Alt(Foto de JOAO PEDRO KOWALCZYK)>>>>"
+    )
+    documento.xref_set_key(catalogo, "StructTreeRoot", f"{estrutura} 0 R")
+    xfa = documento.get_new_xref()
+    documento.update_object(xfa, "<<>>")
+    documento.update_stream(xfa, b"<xfa><cpf>926.511.422-72</cpf></xfa>")
+    documento.xref_set_key(catalogo, "AcroForm", f"<</Fields[]/XFA {xfa} 0 R>>")
+    miniatura = documento.get_new_xref()
+    documento.update_object(
+        miniatura, "<</Type/XObject/Subtype/Image/Width 1/Height 1/ColorSpace/DeviceGray/BitsPerComponent 8>>"
+    )
+    documento.update_stream(miniatura, b"\x00", new=1)
+    documento.xref_set_key(pagina.xref, "Thumb", f"{miniatura} 0 R")
+    saida = _tarjar(documento.tobytes())
+    assert not _sobras(saida), f"{_sobras(saida)} continua no PDF"
+    with fitz.open(stream=saida, filetype="pdf") as tarjado:
+        assert tarjado.xref_get_key(tarjado[0].xref, "Thumb")[0] == "null", "Miniatura da página original continua"
+    print("[OK] Texto alternativo, formulário XFA e miniatura retirados.")
+
+
+def test_pagina_coberta_com_campo():
+    documento, pagina = _pagina_com_autor()
+    imagem = fitz.Pixmap(fitz.csRGB, fitz.IRect(0, 0, 60, 80), False)
+    imagem.clear_with(200)
+    pagina.insert_image(fitz.Rect(40, 100, 560, 700), pixmap=imagem)
+    _campo(pagina, "nome", "JOAO PEDRO KOWALCZYK", 720)
+    saida = _tarjar(documento.tobytes(), cobrir_paginas_nao_tarjaveis="true")
+    assert not _sobras(saida), f"{_sobras(saida)} continua na página coberta"
+    assert _texto(saida).startswith("Página ocultada"), _texto(saida)
+    print("[OK] Página coberta: campo não fica por cima da tarja.")
+
+
+def test_pdf_com_restricao_de_permissoes():
+    documento, pagina = _pagina_com_autor()
+    _campo(pagina, "nome", "JOAO PEDRO KOWALCZYK", 200)
+    saida = _tarjar(documento.tobytes(encryption=fitz.PDF_ENCRYPT_AES_256, owner_pw="dono", permissions=4))
+    assert not _sobras(saida), f"{_sobras(saida)} continua no PDF"
+    print("[OK] PDF com senha de permissões: tarjado normalmente.")
+
+
 if __name__ == "__main__":
     test_pdf_tarjado()
     test_pdf_tarjado_com_revisao()
@@ -204,4 +380,12 @@ if __name__ == "__main__":
     test_paginas_nao_tarjaveis()
     test_pdf_tarjado_texto_girado()
     test_pdf_tarjado_recusa_outro_formato()
+    test_campos_de_formulario()
+    test_anotacoes()
+    test_plano_alternativo_quando_incorporar_muda_o_texto()
+    test_campos_e_anotacoes_ocultos()
+    test_links_marcadores_e_anexos()
+    test_texto_alternativo_formulario_xfa_e_miniatura()
+    test_pagina_coberta_com_campo()
+    test_pdf_com_restricao_de_permissoes()
     print("TODOS OS TESTES DO PDF TARJADO PASSARAM COM SUCESSO!")

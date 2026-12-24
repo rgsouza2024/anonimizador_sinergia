@@ -3,6 +3,9 @@
 Usa a redacao do PyMuPDF: o texto debaixo da tarja e removido do arquivo (nao fica escondido sob um
 retangulo), e o restante do PDF continua pesquisavel. Os metadados sao apagados.
 
+Campos e anotacoes visiveis sao incorporados a pagina antes da tarja. Links externos, marcadores,
+anexos, miniaturas, formulario e texto alternativo sao apagados, porque a tarja nao os alcanca.
+
 As posicoes dos trechos referem-se ao texto extraido por extrair_texto_de_pdf (core/app_services.py),
 que concatena texto_da_pagina() de cada pagina (core/pdf_texto.py).
 """
@@ -143,6 +146,69 @@ def _cobrir_pagina(pagina, motivo):
     pagina.insert_textbox(caixa, aviso, fontsize=12, color=(1, 1, 1), align=fitz.TEXT_ALIGN_CENTER)
 
 
+_NAO_EXIBIDA = fitz.PDF_ANNOT_IS_HIDDEN | fitz.PDF_ANNOT_IS_NO_VIEW
+
+
+def _oculta(documento, xref):
+    tipo, valor = documento.xref_get_key(xref, "F")
+    return tipo == "int" and bool(int(valor) & _NAO_EXIBIDA)
+
+
+def _abrir_incorporando_anotacoes(conteudo_pdf):
+    """Abre o PDF com os campos e as anotacoes visiveis desenhados no conteudo das paginas, onde a tarja os
+    alcanca.
+
+    As posicoes dos trechos foram calculadas sobre o texto do PDF original. Se a incorporacao mudar esse
+    texto, devolve o original: os campos e anotacoes sao entao apagados inteiros ao final, o que perde
+    conteudo visivel, mas nao vaza nem desloca tarja.
+    """
+    documento = fitz.open(stream=conteudo_pdf, filetype="pdf")
+    if not any(pagina.first_annot or pagina.first_widget for pagina in documento):
+        return documento
+    textos = [texto_da_pagina(pagina)[0] for pagina in documento]
+    for pagina in documento:
+        # bake() desenharia tambem o que esta oculto.
+        for campo in list(pagina.widgets()):
+            if _oculta(documento, campo.xref):
+                pagina.delete_widget(campo)
+        for anotacao in list(pagina.annots()):
+            if _oculta(documento, anotacao.xref):
+                pagina.delete_annot(anotacao)
+    # Anotacoes antes dos campos: e a ordem em que a extracao de texto os le.
+    documento.bake(annots=True, widgets=False)
+    documento.bake(annots=False, widgets=True)
+    # Reaberto, porque uma pagina ainda em memoria mostraria o texto de antes do bake.
+    incorporado = fitz.open(stream=documento.tobytes(), filetype="pdf")
+    documento.close()
+    if [texto_da_pagina(pagina)[0] for pagina in incorporado] == textos:
+        return incorporado
+    print("AVISO: campos e anotações do PDF não puderam ser incorporados e serão apagados inteiros.")
+    incorporado.close()
+    return fitz.open(stream=conteudo_pdf, filetype="pdf")
+
+
+def _remover_conteudo_fora_da_pagina(documento):
+    """Apaga o que guarda dados fora do conteudo das paginas e, por isso, escapa da tarja."""
+    for pagina in documento:
+        for campo in list(pagina.widgets()):
+            pagina.delete_widget(campo)
+        for anotacao in list(pagina.annots()):
+            pagina.delete_annot(anotacao)
+        for link in pagina.get_links():
+            if link["kind"] != fitz.LINK_GOTO:  # salto para outra pagina do PDF nao leva texto
+                pagina.delete_link(link)
+        if documento.xref_get_key(pagina.xref, "Thumb")[0] != "null":  # miniatura da pagina sem tarja
+            documento.xref_set_key(pagina.xref, "Thumb", "null")
+    documento.set_toc([])
+    for nome in documento.embfile_names():
+        documento.embfile_del(nome)
+    catalogo = documento.pdf_catalog()
+    # AcroForm guarda o formulario XFA; StructTreeRoot, o texto alternativo de PDF marcado.
+    for chave in ("AcroForm", "StructTreeRoot", "MarkInfo"):
+        if documento.xref_get_key(catalogo, chave)[0] != "null":
+            documento.xref_set_key(catalogo, chave, "null")
+
+
 def gerar_pdf_tarjado(conteudo_pdf, trechos_tarjados, paginas_cobrir=None):
     """Devolve os bytes do PDF com tarja preta sobre cada trecho (inicio, fim) do texto extraido.
 
@@ -153,7 +219,7 @@ def gerar_pdf_tarjado(conteudo_pdf, trechos_tarjados, paginas_cobrir=None):
     motivo_por_pagina = {
         numero: motivo for motivo, numeros in (paginas_cobrir or {}).items() for numero in numeros
     }
-    with fitz.open(stream=conteudo_pdf, filetype="pdf") as documento:
+    with _abrir_incorporando_anotacoes(conteudo_pdf) as documento:
         deslocamento = 0
         for numero, pagina in enumerate(documento, start=1):
             texto_pagina, caixas = texto_da_pagina(pagina)
@@ -175,6 +241,7 @@ def gerar_pdf_tarjado(conteudo_pdf, trechos_tarjados, paginas_cobrir=None):
                 for _, pintada in tarjas:
                     pagina.draw_rect(pintada, color=None, fill=(0, 0, 0))
             deslocamento = fim_pagina
+        _remover_conteudo_fora_da_pagina(documento)
         documento.set_metadata({})
         documento.del_xml_metadata()
         return documento.tobytes(garbage=4, deflate=True)
