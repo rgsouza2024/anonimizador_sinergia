@@ -12,6 +12,8 @@ RESUMO_VAZIO_TEXTO = "**Resumo:** aguardando processamento do texto."
 RESUMO_VAZIO_PDF = "**Resumo:** aguardando processamento do PDF."
 LIMITE_PDF_MB = 40
 LIMITE_PDF_PAGINAS = 500
+# Documento de lote maior que isto e recusado antes do motor: um so travaria a fila (valor provisorio)
+LIMITE_LOTE_CARACTERES = 400_000
 PLACEHOLDER_NOME_PARTE_EXTERNO = "<NOME_PARTE_AUTORA>"
 PLACEHOLDER_NOME_PARTE_INTERNO = "__NOME_PARTE_AUTORA__"
 PAPEIS_ALVO_NOME_PARTE = [

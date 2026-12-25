@@ -1254,3 +1254,114 @@ body::after {
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
+
+/* ── LOTE DE DOCUMENTOS ──────────────────────────────────────────────────── */
+.batch-panel {
+  height: auto;
+}
+
+.batch-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 14px 16px;
+  min-height: 340px;
+}
+
+.batch-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.batch-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-surface);
+}
+
+.batch-item-doc {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.batch-item-doc strong {
+  display: block;
+  font-size: 0.86rem;
+  color: var(--color-text-main);
+  overflow-wrap: anywhere;
+}
+
+.batch-item-doc span {
+  font-size: 0.76rem;
+  color: var(--color-text-muted);
+}
+
+.batch-status {
+  flex: 2 1 220px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: var(--color-text-body);
+}
+
+.batch-status svg {
+  flex: none;
+}
+
+.batch-status-pronto svg {
+  color: var(--color-success);
+}
+
+.batch-status-falhou svg {
+  color: var(--color-error);
+}
+
+/* o indicador dos botões é branco; aqui o fundo é claro */
+.batch-status .spinner {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-color: var(--color-border);
+  border-top-color: var(--jf-azul);
+}
+
+[data-theme="dark"] .batch-status .spinner {
+  border-top-color: #38bdf8;
+}
+
+.batch-item-acoes,
+.batch-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* largura fixa: a coluna de situação fica alinhada entre as linhas */
+.batch-item-acoes {
+  flex: 0 0 200px;
+  justify-content: flex-end;
+  margin-left: auto;
+}
+
+.batch-panel button:disabled,
+#btn-voltar-lote:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.batch-panel .panel-footer {
+  height: auto;
+  flex-wrap: wrap;
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-2);
+}

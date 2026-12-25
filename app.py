@@ -1,6 +1,7 @@
 # Nome do arquivo: app.py (anonimizador_sinergia)
 # Versão 0.97 - Versão Beta
 
+import asyncio
 import os
 import tempfile
 import time
@@ -9,6 +10,8 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, Request, File, Form, UploadFile, HTTPException
 from fastapi.responses import RedirectResponse, FileResponse, JSONResponse, Response
 from urllib.parse import quote
+from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from fastapi.staticfiles import StaticFiles
 from typing import List, Optional
 from pydantic import BaseModel
@@ -18,6 +21,7 @@ from core.config import (
     ESTADO_VAZIO_PDF_ANONIMIZADO,
     ESTADO_VAZIO_PDF_ORIGINAL,
     ESTADO_VAZIO_TEXTO_ANONIMIZADO,
+    LIMITE_LOTE_CARACTERES,
     LOGO_FILE_PATH,
     PLACEHOLDER_NOME_PARTE_INTERNO,
     RESUMO_VAZIO_PDF,
@@ -160,6 +164,27 @@ fastapi_app.add_middleware(
     allow_headers=["*"],
 )
 
+# O processamento roda fora do laço que atende as conexões, para o servidor continuar respondendo.
+# Uma única thread: um pedido por vez, como antes, porque o PyMuPDF não admite uso simultâneo em várias.
+_fila_de_processamento = ThreadPoolExecutor(max_workers=1)
+_pedidos_em_andamento = 0  # informado pelo /health; o lote espera zerar antes de enviar o próximo
+
+
+async def _processar_em_segundo_plano(funcao, *args, **kwargs):
+    global _pedidos_em_andamento
+    _pedidos_em_andamento += 1
+    futuro = _fila_de_processamento.submit(partial(funcao, *args, **kwargs))
+
+    def concluido(_):
+        global _pedidos_em_andamento
+        _pedidos_em_andamento -= 1
+
+    # Descontado quando o trabalho termina, mesmo que o navegador já tenha desistido da resposta
+    laco = asyncio.get_running_loop()
+    futuro.add_done_callback(lambda f: laco.call_soon_threadsafe(concluido, f))
+    return await asyncio.wrap_future(futuro)
+
+
 class AnonimizarRequest(BaseModel):
     texto: str
     nomes_metadados: List[str] = []
@@ -169,7 +194,8 @@ class AnonimizarRequest(BaseModel):
 @fastapi_app.post("/api/v1/anonimizar")
 async def anonimizar_endpoint(req: AnonimizarRequest):
     inicio = time.time()
-    texto_anon, df_entidades = _anonimizar_logica(
+    texto_anon, df_entidades = await _processar_em_segundo_plano(
+        _anonimizar_logica,
         req.texto,
         nomes_pf_metadados=set(req.nomes_metadados),
         nomes_manuais=req.nomes_manuais,
@@ -192,11 +218,18 @@ async def anonimizar_arquivo_endpoint(
     file: UploadFile = File(...),
     nomes_manuais: List[str] = Form([]),
     nao_tarjar: List[str] = Form([]),
+    lote: bool = Form(False),  # arquivo de um lote: recusa texto acima de LIMITE_LOTE_CARACTERES
 ):
     """Endpoint Universal para processamento de arquivos PDF e Word (.docx)."""
-    inicio = time.time()
-    nome_lower = file.filename.lower()
     conteudo = await file.read()
+    return await _processar_em_segundo_plano(
+        _anonimizar_arquivo, file.filename, conteudo, nomes_manuais, nao_tarjar, lote
+    )
+
+
+def _anonimizar_arquivo(nome_arquivo, conteudo, nomes_manuais, nao_tarjar, lote):
+    inicio = time.time()
+    nome_lower = nome_arquivo.lower()
 
     if nome_lower.endswith(".docx"):
         texto_extraido, erro = extrair_texto_de_docx(conteudo)
@@ -218,11 +251,17 @@ async def anonimizar_arquivo_endpoint(
             detail="Formato não suportado. Por favor, envie um arquivo PDF (.pdf) ou Word (.docx)."
         )
 
+    if not erro and lote and len(texto_extraido) > LIMITE_LOTE_CARACTERES:
+        erro = (
+            f"Documento grande demais para o lote ({len(texto_extraido):,} caracteres; "
+            f"o limite é {LIMITE_LOTE_CARACTERES:,}). Envie-o sozinho."
+        ).replace(",", ".")
+
     if erro:
         return {
             "sucesso": False,
             "erro": erro,
-            "nome_arquivo": file.filename,
+            "nome_arquivo": nome_arquivo,
             "texto_extraido": "",
             "texto_anonimizado": "",
             "entidades_detectadas": [],
@@ -243,7 +282,7 @@ async def anonimizar_arquivo_endpoint(
     return {
         "sucesso": True,
         "erro": None,
-        "nome_arquivo": file.filename,
+        "nome_arquivo": nome_arquivo,
         "tipo_arquivo": "docx" if nome_lower.endswith(".docx") else "pdf",
         "texto_extraido": texto_extraido,
         "texto_anonimizado": texto_anon,
@@ -259,7 +298,7 @@ async def anonimizar_pdf_endpoint(
     nomes_manuais: List[str] = Form([]),
     nao_tarjar: List[str] = Form([]),
 ):
-    return await anonimizar_arquivo_endpoint(file, nomes_manuais, nao_tarjar)
+    return await anonimizar_arquivo_endpoint(file, nomes_manuais, nao_tarjar, False)
 
 @fastapi_app.post("/api/v1/pdf-tarjado")
 async def pdf_tarjado_endpoint(
@@ -277,6 +316,12 @@ async def pdf_tarjado_endpoint(
     if not file.filename.lower().endswith(".pdf"):
         raise HTTPException(status_code=400, detail="O PDF tarjado só pode ser gerado a partir de um arquivo PDF (.pdf).")
     conteudo = await file.read()
+    return await _processar_em_segundo_plano(
+        _tarjar_pdf, file.filename, conteudo, nomes_manuais, nao_tarjar, cobrir_paginas_nao_tarjaveis
+    )
+
+
+def _tarjar_pdf(nome_arquivo, conteudo, nomes_manuais, nao_tarjar, cobrir_paginas_nao_tarjaveis):
     with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as tmp:
         tmp.write(conteudo)
         tmp_path = tmp.name
@@ -300,7 +345,7 @@ async def pdf_tarjado_endpoint(
     pdf_bytes = gerar_pdf_tarjado(
         conteudo, metricas.get("trechos_tarjados", []), nao_tarjaveis if cobrir_paginas_nao_tarjaveis else None
     )
-    nome_base = os.path.splitext(os.path.basename(file.filename))[0]
+    nome_base = os.path.splitext(os.path.basename(nome_arquivo))[0]
     nome_saida = quote(f"{nome_base}_tarjado.pdf")
     return Response(
         content=pdf_bytes,
@@ -329,6 +374,7 @@ async def health():
             "status": "ok" if motores_ok else "erro",
             "analyzer_carregado": analyzer_ok,
             "anonymizer_carregado": anonymizer_ok,
+            "em_andamento": _pedidos_em_andamento,
         },
     )
 

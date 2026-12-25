@@ -78,6 +78,73 @@
       </div>
     </section>
 
+    <!-- ── 2b. LOTE DE DOCUMENTOS (DE 2 A 5 ARQUIVOS) ────────────────────── -->
+    <section class="panel-card panel-card-input batch-panel" id="batch-panel" style="display: none;">
+      <div class="panel-header">
+        <span class="panel-title">
+          <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+          </svg>
+          Lote de Documentos
+        </span>
+        <div class="panel-header-actions">
+          <button id="btn-lote-adicionar" class="btn-attach" title="Acrescentar arquivos ao lote">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+            </svg>
+            <span>Adicionar arquivos</span>
+          </button>
+          <input type="file" id="file-input-lote" accept=".pdf,.docx" multiple style="display: none;">
+          <span id="batch-counter" class="badge-counter" aria-live="polite"></span>
+        </div>
+      </div>
+
+      <div class="batch-body">
+        <div class="review-alerta" id="batch-alerta" style="display: none;">
+          <svg class="review-alerta-icone" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          <div class="review-alerta-corpo">
+            <strong>Confira cada documento antes de compartilhar.</strong>
+            <span>No lote, o resultado é o texto anonimizado (.txt). Páginas que são imagem não entram nele.</span>
+          </div>
+        </div>
+        <ul id="batch-list" class="batch-list"></ul>
+        <div class="drag-overlay"><p>Solte os arquivos PDF ou Word (.docx) para acrescentar ao lote</p></div>
+      </div>
+
+      <div class="panel-footer">
+        <div class="batch-acoes">
+          <button id="btn-lote-anonimizar" class="btn-primary">
+            <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <span id="batch-rotulo-anonimizar"></span>
+          </button>
+          <button id="btn-lote-cancelar" class="btn-secondary" style="display: none;">Cancelar</button>
+          <button id="btn-lote-limpar" class="btn-ghost" title="Descartar o lote">
+            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            </svg>
+            Limpar
+          </button>
+        </div>
+        <button id="btn-lote-baixar" class="btn-secondary" title="Baixar um arquivo de texto por documento pronto" style="display: none;">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          Baixar todos (.txt)
+        </button>
+      </div>
+    </section>
+
     <!-- ── 3. WORKSPACE UNIVERSAL OMNIMODAL (TEXTO, PDF E DOCX) ──────────── -->
     <main class="workspace-grid" id="workspace-grid">
       
@@ -94,13 +161,20 @@
             Documento Original
           </span>
           <div class="panel-header-actions">
-            <button id="btn-anexar-arquivo" class="btn-attach" title="Anexar arquivo PDF ou Word (.docx)">
+            <button id="btn-voltar-lote" class="btn-attach" title="Guardar a revisão e voltar à lista do lote" style="display: none;">
+              <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <line x1="19" y1="12" x2="5" y2="12"></line>
+                <polyline points="12 19 5 12 12 5"></polyline>
+              </svg>
+              <span>Voltar ao lote</span>
+            </button>
+            <button id="btn-anexar-arquivo" class="btn-attach" title="Anexar PDF ou Word (.docx). Selecione de 2 a 5 para processar em lote.">
               <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
               </svg>
               <span>Anexar PDF / Word</span>
             </button>
-            <input type="file" id="file-input-universal" accept=".pdf,.docx" style="display: none;">
+            <input type="file" id="file-input-universal" accept=".pdf,.docx" multiple style="display: none;">
             <span id="char-counter" class="badge-counter">0 caracteres</span>
           </div>
         </div>

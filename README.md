@@ -524,6 +524,17 @@ No JSON, são listas (`"nomes_manuais": ["Schietti"]`); em `multipart/form-data`
 
 Nome de magistrado logo depois do rótulo ("Relator", "Rel.", "Min.", "Ministro", "Des. Fed.", "Desembargador Federal", "Juiz(a) Federal") não é tarjado: é agente público no exercício da função, citado na jurisprudência ou atuando no processo. O mesmo vale para membro da AGU com o cargo antes do nome ou na linha de baixo da assinatura ("Procurador(a) Federal", "Advogado(a) da União", "Procurador(a) da Fazenda Nacional", "Procurador(a) do Banco Central"); "procurador" sozinho é o advogado da parte e continua tarjado. Para tarjar mesmo assim, informe o nome em `nomes_manuais`.
 
+##### Lote de documentos (Interface Web Nativa)
+Ao selecionar ou arrastar de 2 a 5 arquivos (PDF ou `.docx`) de uma vez, a tela mostra a lista do lote; com um só arquivo, nada muda. Os documentos são enviados um por vez a `/api/v1/anonimizar-arquivo`.
+
+- O resultado é **texto anonimizado** (`nome do original_anonimizado.txt`), baixado um a um ou por "Baixar todos". Não há PDF tarjado em lote.
+- Páginas que são imagem ou têm texto ilegível não entram no texto, e a lista informa quais são.
+- **Revisar** abre o documento na tela de sempre, com destaques, nomes manuais, auditoria e, se for PDF, o PDF tarjado. "Voltar ao lote" guarda a revisão.
+- No lote, cada documento tem limite de 400 mil caracteres (`LIMITE_LOTE_CARACTERES` em `core/config.py`); acima disso, envie-o sozinho. O campo `lote=true` do endpoint é o que aplica o limite.
+- Nada fica guardado no servidor: fechar ou recarregar a página perde o lote.
+
+O servidor processa um pedido por vez, fora do laço que atende as conexões, e o `/health` informa em `em_andamento` quantos pedidos estão processando ou na fila.
+
 ##### 5. Rota de Compatibilidade Retroativa (`POST /anonimizar`)
 Mantida para garantir compatibilidade com sistemas legados que consumiam a versão inicial da API.
 

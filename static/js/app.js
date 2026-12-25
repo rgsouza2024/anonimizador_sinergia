@@ -15,8 +15,16 @@
     resultados: null, // { texto_anonimizado, texto_original, entidades_detectadas, tempo_processamento }
     highlightMode: true,
     filtroEntidadeAtual: 'TARJADOS',
-    naoTarjar: [] // trechos que a pessoa mandou não tarjar ("Retirar tarja")
+    naoTarjar: [], // trechos que a pessoa mandou não tarjar ("Retirar tarja")
+    processando: false, // há um documento sendo anonimizado na tela de um documento
+    lote: null, // documentos do lote (2 a 5); null na tela de um documento
+    loteRodando: false,
+    loteCancelar: false,
+    emRevisao: null // item do lote aberto para revisão na tela de um documento
   };
+
+  const LOTE_MAX_ARQUIVOS = 5;
+  const LOTE_TEMPO_MAXIMO_MS = 10 * 60 * 1000; // por documento; valor provisório
 
   // Tipos de entidade que o motor troca ou mascara (os demais só são registrados na auditoria)
   const TIPOS_TARJADOS = new Set(['NOME', 'NOME_PARTE_AUTORA', 'CPF', 'OAB_NUMBER', 'CEP_NUMBER', 'ENDERECO_LOGRADOURO',
@@ -73,7 +81,22 @@
     reviewCobrirPaginas: document.getElementById('review-cobrir-paginas'),
     auditFilterChips: document.getElementById('audit-filter-chips'),
     auditTableBody: document.getElementById('audit-table-body'),
-    toastContainer: document.getElementById('toast-container')
+    toastContainer: document.getElementById('toast-container'),
+
+    // Lote
+    workspaceGrid: document.getElementById('workspace-grid'),
+    batchPanel: document.getElementById('batch-panel'),
+    batchList: document.getElementById('batch-list'),
+    batchAlerta: document.getElementById('batch-alerta'),
+    batchCounter: document.getElementById('batch-counter'),
+    batchRotulo: document.getElementById('batch-rotulo-anonimizar'),
+    fileInputLote: document.getElementById('file-input-lote'),
+    btnLoteAdicionar: document.getElementById('btn-lote-adicionar'),
+    btnLoteAnonimizar: document.getElementById('btn-lote-anonimizar'),
+    btnLoteCancelar: document.getElementById('btn-lote-cancelar'),
+    btnLoteLimpar: document.getElementById('btn-lote-limpar'),
+    btnLoteBaixar: document.getElementById('btn-lote-baixar'),
+    btnVoltarLote: document.getElementById('btn-voltar-lote')
   };
 
   // ── 1. GERENCIADOR DE TEMA (CLARO / ESCURO) ────────────────────────────────
@@ -104,7 +127,8 @@
       ? `<svg class="toast-icon-svg" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>`
       : `<svg class="toast-icon-svg" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>`;
 
-    toast.innerHTML = `${svgIcon} <span>${mensagem}</span>`;
+    toast.innerHTML = `${svgIcon} <span></span>`;
+    toast.querySelector('span').textContent = mensagem; // a mensagem pode trazer o nome de um arquivo
     dom.toastContainer.appendChild(toast);
 
     setTimeout(() => {
@@ -143,7 +167,7 @@
     document.body.removeChild(textarea);
   }
 
-  function baixarArquivoTexto(conteudo, nomeArquivo = 'documento_anonimizado.txt') {
+  function baixarArquivoTexto(conteudo, nomeArquivo = 'documento_anonimizado.txt', avisar = true) {
     if (!conteudo) return;
     const blob = new Blob([conteudo], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -154,7 +178,14 @@
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    mostrarToast('Download do documento iniciado.', 'success');
+    if (avisar) mostrarToast('Download do documento iniciado.', 'success');
+  }
+
+  // Nome do .txt: o do documento de origem mais "_anonimizado"; texto colado não tem documento
+  function nomeDoTxt(original) {
+    return original
+      ? `${original.replace(/\.(pdf|docx)$/i, '')}_anonimizado.txt`
+      : 'documento_anonimizado_sinergia.txt';
   }
 
   // Números no formato brasileiro: formatarNumero(1234.5, 1) -> "1.234,5"
@@ -206,11 +237,16 @@
       return;
     }
 
-    state.activeFile = file;
-    dom.btnDownloadPdf.style.display = 'none'; // o resultado na tela é de outro arquivo
     state.naoTarjar = []; // a revisão anterior era de outro documento
     dom.reviewNomes.value = '';
     dom.reviewCobrirPaginas.checked = true;
+    mostrarArquivoAnexado(file);
+    mostrarToast(`Arquivo "${file.name}" carregado.`, 'success');
+  }
+
+  function mostrarArquivoAnexado(file) {
+    state.activeFile = file;
+    dom.btnDownloadPdf.style.display = 'none'; // o resultado na tela é de outro arquivo
     dom.fileBadgeName.textContent = file.name;
     dom.fileBadgeSize.textContent = `${formatarNumero(file.size / 1024, 1)} KB · texto somente leitura`;
     dom.fileBadge.style.display = 'flex';
@@ -221,7 +257,6 @@
     dom.inputTexto.title = 'Texto extraído do arquivo. Para editá-lo, remova o arquivo.';
     dom.inputTexto.placeholder = `O texto de "${file.name}" aparecerá aqui depois de anonimizar. Para editar o texto, remova o arquivo.`;
     dom.btnAnonimizar.disabled = false;
-    mostrarToast(`Arquivo "${file.name}" carregado.`, 'success');
   }
 
   function removerArquivo() {
@@ -290,6 +325,8 @@
     }
 
     const btnOriginalHtml = dom.btnAnonimizar.innerHTML;
+    state.processando = true;
+    dom.btnVoltarLote.disabled = true; // o resultado em andamento pertence ao documento aberto
     dom.btnAnonimizar.disabled = true;
     dom.btnAnonimizar.innerHTML = '<span class="spinner"></span> <span>Anonimizando...</span>';
 
@@ -364,6 +401,8 @@
       }
       mostrarToast(msg, 'error', 4500);
     } finally {
+      state.processando = false;
+      dom.btnVoltarLote.disabled = false;
       dom.btnAnonimizar.disabled = false;
       dom.btnAnonimizar.innerHTML = btnOriginalHtml;
     }
@@ -662,6 +701,299 @@
     dom.viewerTexto.addEventListener('scroll', () => sincronizar(dom.viewerTexto, dom.inputTexto));
   }
 
+  // ── 7b. LOTE DE DOCUMENTOS ─────────────────────────────────────────────────
+  const ICONES_LOTE = {
+    aguardando: '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>',
+    processando: '<span class="spinner"></span>',
+    pronto: '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>',
+    falhou: '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>'
+  };
+
+  function motivoDeRecusa(file) {
+    const nome = file.name.toLowerCase();
+    if (!nome.endsWith('.pdf') && !nome.endsWith('.docx')) return 'formato não suportado';
+    if (file.size / (1024 * 1024) > 40) return 'mais de 40 MB';
+    return null;
+  }
+
+  // Um arquivo segue o fluxo de sempre; dois ou mais abrem o lote
+  function receberArquivos(lista) {
+    const arquivos = Array.from(lista);
+    if (!arquivos.length) return;
+    if (state.emRevisao) {
+      mostrarToast('Volte ao lote para acrescentar arquivos.', 'error');
+    } else if (state.lote) {
+      acrescentarAoLote(arquivos);
+    } else if (arquivos.length === 1) {
+      carregarArquivo(arquivos[0]);
+    } else if (state.processando) {
+      mostrarToast('Aguarde o documento atual terminar antes de abrir um lote.', 'error');
+    } else {
+      acrescentarAoLote(arquivos);
+    }
+  }
+
+  function acrescentarAoLote(arquivos) {
+    if (state.loteRodando) {
+      mostrarToast('Aguarde o lote terminar para acrescentar arquivos.', 'error');
+      return;
+    }
+    const chave = f => `${f.name}|${f.size}|${f.lastModified}`;
+    const presentes = new Set((state.lote || []).map(item => chave(item.file)));
+    const novos = arquivos.filter(f => !presentes.has(chave(f)) && presentes.add(chave(f)));
+    const total = (state.lote || []).length + novos.length;
+    if (total > LOTE_MAX_ARQUIVOS) {
+      mostrarToast(`O lote aceita até ${LOTE_MAX_ARQUIVOS} arquivos, e a seleção somaria ${total}. Nenhum foi acrescentado.`, 'error', 6000);
+      return;
+    }
+
+    const recusados = novos.filter(motivoDeRecusa);
+    if (recusados.length) {
+      mostrarToast(`Não entraram: ${recusados.map(f => `${f.name} (${motivoDeRecusa(f)})`).join(', ')}.`, 'error', 7000);
+    }
+    const aceitos = novos.filter(f => !motivoDeRecusa(f));
+    if (!aceitos.length) return;
+    if (!state.lote) {
+      if (aceitos.length === 1) {
+        carregarArquivo(aceitos[0]);
+        return;
+      }
+      limparTudo();
+      state.lote = [];
+      mostrarTela('lote');
+    }
+    aceitos.forEach(file => state.lote.push({
+      file, status: 'aguardando', data: null, erro: '', nomesManuais: '', naoTarjar: [], cobrirPaginas: true
+    }));
+    renderizarLote();
+  }
+
+  // 'lote' mostra a lista; 'documento' mostra a tela de um documento
+  function mostrarTela(tela) {
+    const lote = tela === 'lote';
+    dom.batchPanel.style.display = lote ? '' : 'none';
+    dom.workspaceGrid.style.display = lote ? 'none' : '';
+    if (lote) {
+      dom.statsSection.style.display = 'none';
+      dom.reviewSection.style.display = 'none';
+      dom.auditSection.style.display = 'none';
+    }
+  }
+
+  function sairDoLote() {
+    state.lote = null;
+    mostrarTela('documento');
+    limparTudo();
+  }
+
+  function removerDoLote(item) {
+    state.lote.splice(state.lote.indexOf(item), 1);
+    if (state.lote.length === 0) {
+      sairDoLote();
+    } else if (state.lote.length === 1 && state.lote[0].status === 'aguardando') {
+      const restante = state.lote[0].file; // um só documento volta para a tela de sempre
+      sairDoLote();
+      carregarArquivo(restante);
+    } else {
+      renderizarLote();
+    }
+  }
+
+  function textoPaginasNaoLidas(data) {
+    const info = data.paginas_nao_tarjaveis || {};
+    const paginas = [...new Set([...(info.texto_ilegivel || []), ...(info.imagem || [])])].sort((a, b) => a - b);
+    if (!paginas.length) return '';
+    return paginas.length === 1
+      ? ` · página ${paginas[0]} não lida (imagem ou texto ilegível)`
+      : ` · páginas ${formatarPaginas(paginas)} não lidas (imagem ou texto ilegível)`;
+  }
+
+  function botaoDeLinha(rotulo, acao, desabilitado = false, dica = '') {
+    const botao = document.createElement('button');
+    botao.className = 'btn-secondary btn-row-action';
+    botao.textContent = rotulo;
+    botao.disabled = desabilitado;
+    if (dica) botao.title = dica;
+    botao.addEventListener('click', acao);
+    return botao;
+  }
+
+  function linhaDoLote(item) {
+    const linha = document.createElement('li');
+    linha.className = 'batch-item';
+    linha.innerHTML = '<div class="batch-item-doc"><strong></strong><span></span></div>' +
+      `<div class="batch-status batch-status-${item.status}">${ICONES_LOTE[item.status]}<span></span></div>` +
+      '<div class="batch-item-acoes"></div>';
+    linha.querySelector('.batch-item-doc strong').textContent = item.file.name;
+    linha.querySelector('.batch-item-doc span').textContent = `${formatarNumero(item.file.size / 1024, 1)} KB`;
+    linha.querySelector('.batch-status > span:last-child').textContent = {
+      aguardando: () => 'Aguardando',
+      processando: () => 'Processando…',
+      pronto: () => `Pronto${textoPaginasNaoLidas(item.data)}`,
+      falhou: () => `Falhou: ${item.erro}`
+    }[item.status]();
+
+    const acoes = linha.querySelector('.batch-item-acoes');
+    const depois = state.loteRodando ? 'Disponível quando o lote terminar' : '';
+    if (item.status === 'pronto') {
+      acoes.append(
+        botaoDeLinha('Revisar', () => abrirRevisao(item), state.loteRodando, depois),
+        botaoDeLinha('Baixar', () => baixarArquivoTexto(item.data.texto_anonimizado, nomeDoTxt(item.data.nome_arquivo)))
+      );
+    } else if (item.status === 'falhou' && !item.definitivo) {
+      acoes.append(botaoDeLinha('Tentar novamente', () => {
+        item.status = 'aguardando';
+        processarLote();
+      }, state.loteRodando, depois));
+    }
+    if (item.status === 'aguardando' || item.status === 'falhou') {
+      acoes.append(botaoDeLinha('Remover', () => removerDoLote(item), state.loteRodando, depois));
+    }
+    return linha;
+  }
+
+  function renderizarLote() {
+    if (!state.lote) return;
+    const total = state.lote.length;
+    const prontos = state.lote.filter(i => i.status === 'pronto').length;
+    const pendentes = state.lote.filter(i => i.status === 'aguardando').length;
+    const rodando = state.loteRodando;
+
+    dom.batchList.replaceChildren(...state.lote.map(linhaDoLote));
+    dom.batchCounter.textContent = !rodando && pendentes === total
+      ? `${total} de ${LOTE_MAX_ARQUIVOS} arquivos`
+      : `${prontos} de ${total} prontos`;
+    dom.batchAlerta.style.display = prontos ? 'flex' : 'none';
+    dom.batchRotulo.textContent = `Anonimizar ${pendentes} ${pendentes === 1 ? 'documento' : 'documentos'} (Ctrl+Enter)`;
+    dom.btnLoteAnonimizar.style.display = !rodando && pendentes ? '' : 'none';
+    dom.btnLoteCancelar.style.display = rodando ? '' : 'none';
+    dom.btnLoteCancelar.disabled = state.loteCancelar;
+    dom.btnLoteCancelar.textContent = state.loteCancelar ? 'Cancelando após este documento...' : 'Cancelar';
+    dom.btnLoteLimpar.style.display = rodando ? 'none' : '';
+    dom.btnLoteAdicionar.style.display = rodando || total >= LOTE_MAX_ARQUIVOS ? 'none' : '';
+    dom.btnLoteBaixar.style.display = prontos ? '' : 'none';
+  }
+
+  // Devolve false quando não se sabe se o servidor terminou (tempo esgotado ou conexão perdida)
+  async function processarItemDoLote(item) {
+    const formData = new FormData();
+    formData.append('file', item.file);
+    formData.append('lote', 'true');
+    item.nomesManuais.split('\n').map(n => n.trim()).filter(Boolean).forEach(n => formData.append('nomes_manuais', n));
+    item.naoTarjar.forEach(t => formData.append('nao_tarjar', t));
+
+    const controle = new AbortController();
+    const relogio = setTimeout(() => controle.abort(), LOTE_TEMPO_MAXIMO_MS);
+    try {
+      const response = await fetch(`${API_BASE}/api/v1/anonimizar-arquivo`, { method: 'POST', body: formData, signal: controle.signal });
+      const data = JSON.parse(await response.text());
+      if (!response.ok || !data.sucesso) {
+        item.status = 'falhou';
+        item.erro = data.erro || data.detail || `erro no processamento (${response.status})`;
+        // recusa do próprio documento (tamanho, sem texto, corrompido): repetir daria o mesmo resultado
+        item.definitivo = response.ok;
+      } else {
+        item.status = 'pronto';
+        item.data = data;
+        definirStatusMotor('online');
+      }
+      return true;
+    } catch (err) {
+      console.error(err);
+      item.status = 'falhou';
+      item.erro = controle.signal.aborted ? 'tempo esgotado' : 'o servidor não respondeu como esperado';
+      return false;
+    } finally {
+      clearTimeout(relogio);
+    }
+  }
+
+  // Sem isso, o próximo documento entraria na fila atrás do que ainda está no servidor
+  async function aguardarServidorLivre() {
+    const limite = Date.now() + LOTE_TEMPO_MAXIMO_MS;
+    while (Date.now() < limite && !state.loteCancelar) {
+      try {
+        const response = await fetch(`${API_BASE}/health`, { cache: 'no-store' });
+        if (response.ok && !(await response.json()).em_andamento) return true;
+      } catch (err) { /* tenta de novo */ }
+      await new Promise(resolver => setTimeout(resolver, 5000));
+    }
+    return false;
+  }
+
+  async function processarLote() {
+    if (!state.lote || state.loteRodando) return;
+    state.loteRodando = true;
+    state.loteCancelar = false;
+    let item;
+    while (!state.loteCancelar && (item = state.lote.find(i => i.status === 'aguardando'))) {
+      item.status = 'processando';
+      renderizarLote();
+      const respondeu = await processarItemDoLote(item);
+      renderizarLote();
+      if (!respondeu && state.lote.some(i => i.status === 'aguardando') && !(await aguardarServidorLivre())) {
+        if (!state.loteCancelar) {
+          mostrarToast('O servidor continua ocupado. Tente os documentos restantes daqui a alguns minutos.', 'error', 7000);
+        }
+        break;
+      }
+    }
+    state.loteRodando = false;
+    state.loteCancelar = false;
+    renderizarLote();
+    const prontos = state.lote.filter(i => i.status === 'pronto').length;
+    const falhas = state.lote.filter(i => i.status === 'falhou').length;
+    mostrarToast(`Lote: ${prontos} pronto(s), ${falhas} com falha.`, falhas ? 'error' : 'success', 6000);
+  }
+
+  async function baixarTodosDoLote() {
+    const prontos = state.lote.filter(i => i.status === 'pronto');
+    for (const item of prontos) {
+      baixarArquivoTexto(item.data.texto_anonimizado, nomeDoTxt(item.data.nome_arquivo), false);
+      await new Promise(resolver => setTimeout(resolver, 300)); // em rajada, o navegador descarta downloads
+    }
+    mostrarToast(`${prontos.length} download(s) iniciado(s). Se o navegador pedir permissão para vários arquivos, autorize.`, 'success', 6000);
+  }
+
+  function alternarBotoesDeRevisao(emRevisao) {
+    dom.btnVoltarLote.style.display = emRevisao ? '' : 'none';
+    [dom.btnAnexarArquivo, dom.btnRemoverArquivo, dom.btnLimpar]
+      .forEach(botao => { botao.style.display = emRevisao ? 'none' : ''; });
+  }
+
+  // Abre um documento do lote na tela de sempre, com o resultado e a revisão dele
+  function abrirRevisao(item) {
+    if (state.loteRodando) return;
+    mostrarTela('documento');
+    limparTudo();
+    state.emRevisao = item;
+    alternarBotoesDeRevisao(true);
+    state.naoTarjar = item.naoTarjar.slice();
+    dom.reviewNomes.value = item.nomesManuais;
+    dom.reviewCobrirPaginas.checked = item.cobrirPaginas;
+    mostrarArquivoAnexado(item.file);
+    dom.inputTexto.value = item.data.texto_extraido || '';
+    dom.charCounter.textContent = `${dom.inputTexto.value.length.toLocaleString('pt-BR')} caracteres`;
+    state.resultados = item.data;
+    renderizarResultados(item.data);
+    renderizarAuditoriaEEstatisticas(item.data);
+    window.scrollTo(0, 0);
+  }
+
+  function voltarAoLote() {
+    const item = state.emRevisao;
+    if (!item || state.processando) return;
+    item.data = state.resultados;
+    item.naoTarjar = state.naoTarjar.slice();
+    item.nomesManuais = dom.reviewNomes.value;
+    item.cobrirPaginas = dom.reviewCobrirPaginas.checked;
+    state.emRevisao = null;
+    limparTudo();
+    alternarBotoesDeRevisao(false);
+    mostrarTela('lote');
+    renderizarLote();
+  }
+
   // ── 8. INICIALIZAÇÃO E EVENT LISTENERS ─────────────────────────────────────
   function inicializarEventos() {
     // Tema
@@ -702,7 +1034,8 @@
 
     dom.btnDownload.addEventListener('click', () => {
       if (state.resultados) {
-        baixarArquivoTexto(state.resultados.texto_anonimizado, 'documento_anonimizado_sinergia.txt');
+        // Nome do documento de onde veio o resultado (não o anexado agora)
+        baixarArquivoTexto(state.resultados.texto_anonimizado, nomeDoTxt(state.resultados.nome_arquivo));
       }
     });
 
@@ -724,45 +1057,69 @@
     // Anexar Arquivo via Botão
     dom.btnAnexarArquivo.addEventListener('click', () => dom.fileInputUniversal.click());
     dom.fileInputUniversal.addEventListener('change', (e) => {
-      if (e.target.files && e.target.files[0]) {
-        carregarArquivo(e.target.files[0]);
-      }
+      const quantos = (e.target.files || []).length;
+      if (quantos) receberArquivos(e.target.files);
+      if (quantos > 1) e.target.value = '';
     });
 
     dom.btnRemoverArquivo.addEventListener('click', removerArquivo);
 
-    // Drag & Drop Universal sobre o painel de entrada
-    ['dragenter', 'dragover'].forEach(eventName => {
-      dom.panelInput.addEventListener(eventName, (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        dom.panelInput.classList.add('dragover');
+    // Drag & Drop sobre o painel de entrada e sobre o painel do lote
+    [dom.panelInput, dom.batchPanel].forEach(painel => {
+      ['dragenter', 'dragover'].forEach(eventName => {
+        painel.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          painel.classList.add('dragover');
+        });
       });
-    });
 
-    ['dragleave', 'drop'].forEach(eventName => {
-      dom.panelInput.addEventListener(eventName, (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        dom.panelInput.classList.remove('dragover');
+      ['dragleave', 'drop'].forEach(eventName => {
+        painel.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          painel.classList.remove('dragover');
+        });
       });
-    });
 
-    dom.panelInput.addEventListener('drop', (e) => {
-      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-        carregarArquivo(e.dataTransfer.files[0]);
-      }
+      painel.addEventListener('drop', (e) => {
+        if (e.dataTransfer.files) receberArquivos(e.dataTransfer.files);
+      });
     });
 
     // Suporte a colar arquivos diretamente do Windows Explorer (Ctrl+V)
     window.addEventListener('paste', (e) => {
-      if (e.clipboardData && e.clipboardData.files && e.clipboardData.files.length > 0) {
-        const file = e.clipboardData.files[0];
-        const nome = file.name.toLowerCase();
-        if (nome.endsWith('.pdf') || nome.endsWith('.docx')) {
-          e.preventDefault();
-          carregarArquivo(file);
-        }
+      const arquivos = Array.from((e.clipboardData && e.clipboardData.files) || []);
+      if (arquivos.some(f => /\.(pdf|docx)$/i.test(f.name))) {
+        e.preventDefault();
+        receberArquivos(arquivos);
+      }
+    });
+
+    // Lote
+    dom.btnLoteAdicionar.addEventListener('click', () => dom.fileInputLote.click());
+    dom.fileInputLote.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files.length) acrescentarAoLote(Array.from(e.target.files));
+      e.target.value = '';
+    });
+    dom.btnLoteAnonimizar.addEventListener('click', processarLote);
+    dom.btnLoteCancelar.addEventListener('click', () => {
+      state.loteCancelar = true;
+      renderizarLote();
+    });
+    dom.btnLoteLimpar.addEventListener('click', sairDoLote);
+    dom.btnLoteBaixar.addEventListener('click', baixarTodosDoLote);
+    dom.btnVoltarLote.addEventListener('click', voltarAoLote);
+    window.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && state.lote && !state.emRevisao) {
+        e.preventDefault();
+        processarLote();
+      }
+    });
+    window.addEventListener('beforeunload', (e) => {
+      if (state.lote && (state.loteRodando || state.lote.some(i => i.status === 'pronto'))) {
+        e.preventDefault();
+        e.returnValue = '';
       }
     });
 
