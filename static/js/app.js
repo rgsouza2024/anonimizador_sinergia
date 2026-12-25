@@ -266,7 +266,7 @@
     dom.fileBadge.style.display = 'none';
     dom.inputTexto.readOnly = false;
     dom.inputTexto.title = '';
-    dom.inputTexto.placeholder = 'Cole o texto da peça jurídica aqui, ou arraste e solte arquivos PDF e Word (.docx)...';
+    dom.inputTexto.placeholder = 'Cole o texto do documento aqui, ou anexe até 5 arquivos PDF ou Word (.docx)...';
     dom.btnAnonimizar.disabled = dom.inputTexto.value.trim().length === 0;
     if (dom.inputTexto.value.trim()) {
       mostrarToast('Arquivo removido. O texto extraído agora pode ser editado e anonimizado como texto.', 'success');
