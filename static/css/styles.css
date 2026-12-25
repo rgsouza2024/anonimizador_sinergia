@@ -1140,17 +1140,23 @@ body::after {
   gap: 10px;
   align-items: flex-start;
   padding: 10px 12px;
-  border: 1px solid var(--hl-doc-border);
+  border: 1px solid var(--color-border);
+  border-left: 3.5px solid var(--hl-doc-border);
   border-radius: var(--radius-md);
-  background-color: var(--hl-doc-bg);
-  color: var(--hl-doc-text);
+  background-color: var(--color-bg-surface);
+  color: var(--color-text-body);
   font-size: 0.82rem;
   line-height: 1.45;
+}
+
+.review-alerta strong {
+  color: var(--color-text-main);
 }
 
 .review-alerta-icone {
   flex: none;
   margin-top: 1px;
+  color: var(--hl-doc-text);
 }
 
 .review-alerta-corpo {
@@ -1325,6 +1331,11 @@ body::after {
   color: var(--color-error);
 }
 
+.batch-status-ressalva {
+  color: var(--hl-doc-text);
+  font-weight: 600;
+}
+
 /* o indicador dos botões é branco; aqui o fundo é claro */
 .batch-status .spinner {
   flex: none;
@@ -1359,9 +1370,19 @@ body::after {
   cursor: not-allowed;
 }
 
+.batch-panel .panel-header,
 .batch-panel .panel-footer {
   height: auto;
   flex-wrap: wrap;
   padding-top: var(--space-2);
   padding-bottom: var(--space-2);
+}
+
+/* no celular o contador desce para a linha de baixo, em vez de quebrar dentro da pílula */
+.batch-panel .panel-header-actions {
+  flex-wrap: wrap;
+}
+
+.batch-panel .badge-counter {
+  white-space: nowrap;
 }

@@ -125,7 +125,7 @@
 
     const svgIcon = tipo === 'success'
       ? `<svg class="toast-icon-svg" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>`
-      : `<svg class="toast-icon-svg" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>`;
+      : `<svg class="toast-icon-svg" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>`;
 
     toast.innerHTML = `${svgIcon} <span></span>`;
     toast.querySelector('span').textContent = mensagem; // a mensagem pode trazer o nome de um arquivo
@@ -706,7 +706,8 @@
     aguardando: '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>',
     processando: '<span class="spinner"></span>',
     pronto: '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg>',
-    falhou: '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>'
+    falhou: '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>',
+    ressalva: '<svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>'
   };
 
   function motivoDeRecusa(file) {
@@ -821,15 +822,18 @@
   function linhaDoLote(item) {
     const linha = document.createElement('li');
     linha.className = 'batch-item';
+    // Pronto com páginas não lidas: o .txt sai incompleto, e a linha precisa mostrar isso
+    const naoLidas = item.status === 'pronto' ? textoPaginasNaoLidas(item.data) : '';
+    const situacao = naoLidas ? 'ressalva' : item.status;
     linha.innerHTML = '<div class="batch-item-doc"><strong></strong><span></span></div>' +
-      `<div class="batch-status batch-status-${item.status}">${ICONES_LOTE[item.status]}<span></span></div>` +
+      `<div class="batch-status batch-status-${situacao}">${ICONES_LOTE[situacao]}<span></span></div>` +
       '<div class="batch-item-acoes"></div>';
     linha.querySelector('.batch-item-doc strong').textContent = item.file.name;
     linha.querySelector('.batch-item-doc span').textContent = `${formatarNumero(item.file.size / 1024, 1)} KB`;
     linha.querySelector('.batch-status > span:last-child').textContent = {
       aguardando: () => 'Aguardando',
       processando: () => 'Processando…',
-      pronto: () => `Pronto${textoPaginasNaoLidas(item.data)}`,
+      pronto: () => naoLidas ? `Pronto com ressalva${naoLidas}` : 'Pronto',
       falhou: () => `Falhou: ${item.erro}`
     }[item.status]();
 
@@ -858,11 +862,12 @@
     const prontos = state.lote.filter(i => i.status === 'pronto').length;
     const pendentes = state.lote.filter(i => i.status === 'aguardando').length;
     const rodando = state.loteRodando;
+    const comRessalva = state.lote.filter(i => i.status === 'pronto' && textoPaginasNaoLidas(i.data)).length;
 
     dom.batchList.replaceChildren(...state.lote.map(linhaDoLote));
     dom.batchCounter.textContent = !rodando && pendentes === total
       ? `${total} de ${LOTE_MAX_ARQUIVOS} arquivos`
-      : `${prontos} de ${total} prontos`;
+      : `${prontos} de ${total} prontos${comRessalva ? ` · ${comRessalva} com ressalva` : ''}`;
     dom.batchAlerta.style.display = prontos ? 'flex' : 'none';
     dom.batchRotulo.textContent = `Anonimizar ${pendentes} ${pendentes === 1 ? 'documento' : 'documentos'} (Ctrl+Enter)`;
     dom.btnLoteAnonimizar.style.display = !rodando && pendentes ? '' : 'none';
