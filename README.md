@@ -257,6 +257,7 @@ A lista `nomes_comuns.txt` é propositalmente agressiva para reduzir vazamento d
 │   ├── interface_builder.py    # Definição dos componentes da UI Gradio
 │   ├── operators.py            # Mapeamento de operadores e tags de substituição
 │   ├── pipeline.py             # Orquestrador linear das fases de anonimização
+│   ├── presidio_rapido.py      # Resolução de entidades sobrepostas do Presidio 2.2.366 (desempenho)
 │   ├── resources.py            # Carregamento e indexação das listas/dicionários
 │   ├── text_filters.py         # Heurísticas PF/PJ, regex contextuais e pós-filtros
 │   ├── ui_handlers.py          # Callbacks de interação da interface Gradio
@@ -271,6 +272,7 @@ A lista `nomes_comuns.txt` é propositalmente agressiva para reduzir vazamento d
 │       └── logo.png            # Logotipo oficial do Projeto Sinergia TRF1
 └── tests/
     ├── smoke_test_api.py       # Smoke test automatizado para validação rápida da API REST
+    ├── smoke_test_presidio_rapido.py  # Confere core/presidio_rapido.py contra o Presidio original
     └── regression/             # Suíte de testes de regressão por snapshot
         ├── cases.json
         ├── baseline_snapshot.json
@@ -595,6 +597,12 @@ O PDF tarjado tem um smoke test próprio, que gera um PDF de teste, chama `/api/
 
 ```bash
 python tests/smoke_test_pdf_tarjado.py
+```
+
+A resolução de entidades sobrepostas usa algoritmos copiados do Presidio 2.2.366 (`core/presidio_rapido.py`). Este teste compara o resultado com o do Presidio instalado e falha se a versão da biblioteca mudar:
+
+```bash
+python tests/smoke_test_presidio_rapido.py
 ```
 
 ### 9.2 Teste de Regressão por Baseline (Snapshot)

@@ -6,9 +6,9 @@ import spacy
 from presidio_analyzer import AnalyzerEngine, PatternRecognizer
 from presidio_analyzer.nlp_engine import SpacyNlpEngine
 from presidio_analyzer.pattern import Pattern
-from presidio_anonymizer import AnonymizerEngine
 
 from core.config import REGEX_UF_BR
+from core.presidio_rapido import AnonymizerEngineRapido
 
 
 def carregar_analyzer_engine(
@@ -297,5 +297,5 @@ def carregar_analyzer_engine(
 
 
 def carregar_anonymizer_engine():
-    return AnonymizerEngine()
+    return AnonymizerEngineRapido()
 
