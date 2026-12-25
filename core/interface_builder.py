@@ -345,7 +345,7 @@ def criar_interface_gradio(
             with gr.Column(scale=4, elem_id="header-text"):
                 gr.Markdown(
                     """
-                    # Anonimizador SINERGIA <span class="badge-tag">v0.97 Beta</span>
+                    # Anonimizador SINERGIA <span class="badge-tag">v0.98 Beta</span>
                     Anonimização inteligente de documentos jurídicos com apoio de NLP e preservação de contexto processual.
                     """
                 )

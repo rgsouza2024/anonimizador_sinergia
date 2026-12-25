@@ -13,6 +13,8 @@ short_description: Anonimizador de dados do Projeto Sinergia
 
 # Anonimizador Sinergia
 
+**Versão 0.98 Beta**
+
 Aplicação de anonimização de textos e documentos jurídicos em português (pt-BR), com **Interface Web Nativa (HTML5 / CSS3 / JavaScript)** como padrão oficial, interface secundária em **Gradio** e motor híbrido de alta precisão baseado em:
 
 - **Regras determinísticas (regex + listas de domínio)**
@@ -54,6 +56,7 @@ Anonimizar conteúdo jurídico em múltiplos formatos (texto livre, PDF com text
   - **Texto direto** (digitação ou colagem na interface)
   - **PDF textual** (extração por PyMuPDF). Página gravada em recortes verticais, em que cada linha vem em pedaços fora de ordem, é detectada e tem o texto remontado linha a linha pela posição dos caracteres (`core/pdf_texto.py`); o PDF tarjado usa o mesmo texto. Texto girado (linhas que correm de baixo para cima, como no extrato do CNIS impresso de lado) é tarjado na direção da linha.
   - **Documentos Word (.docx)** (extração de parágrafos e tabelas via `python-docx`)
+  - **Lote de 2 a 5 documentos** (PDF ou `.docx`), na Interface Web Nativa, com saída em `.txt`
 - **Interfaces de Usuário:**
   - **Interface Web Nativa (Padrão Oficial):** SPA moderna servida na raiz (`/`), com realce visual de entidades (*highlighting*), alternância de tema (Claro/Escuro) e download de documento.
   - **Interface Gradio (Secundária / Alternativa):** Acessível em `/ui/`.
@@ -118,6 +121,9 @@ A aplicação oferece dois pontos de entrada independentes para atender a difere
 - `core/operators.py`
   - Mapeamento entidade -> operador (`keep`, `replace`, `mask`)
 
+- `core/presidio_rapido.py`
+  - Resolução de entidades repetidas e sobrepostas sem comparar cada uma com todas (algoritmos do Presidio 2.2.366), para que o tempo não cresça com o quadrado do tamanho do documento
+
 - `core/text_filters.py`
   - Extração e filtragem de nomes
   - Regras de diferenciação PF/PJ
@@ -129,6 +135,15 @@ A aplicação oferece dois pontos de entrada independentes para atender a difere
 
 - `core/app_services.py`
   - Serviços de apoio (extração PDF com PyMuPDF, leitura DOCX, DataFrame de auditoria, telemetria)
+
+- `core/pdf_texto.py`
+  - Texto de cada página de PDF (inclusive a gravada em recortes) e identificação das páginas que não podem ser lidas
+
+- `core/pdf_tarjado.py`
+  - Geração do PDF tarjado e remoção dos dados guardados fora do texto das páginas
+
+- `core/rastreio.py`
+  - Liga cada trecho do texto já transformado à posição no original, usada na auditoria e nas tarjas
 
 - `core/ui_handlers.py`
   - Handlers de interação e callbacks da interface Gradio
@@ -256,8 +271,11 @@ A lista `nomes_comuns.txt` é propositalmente agressiva para reduzir vazamento d
 │   ├── engine_setup.py         # Configuração dos motores Presidio + spaCy
 │   ├── interface_builder.py    # Definição dos componentes da UI Gradio
 │   ├── operators.py            # Mapeamento de operadores e tags de substituição
+│   ├── pdf_tarjado.py          # Geração do PDF tarjado
+│   ├── pdf_texto.py            # Texto das páginas do PDF e páginas que não podem ser lidas
 │   ├── pipeline.py             # Orquestrador linear das fases de anonimização
 │   ├── presidio_rapido.py      # Resolução de entidades sobrepostas do Presidio 2.2.366 (desempenho)
+│   ├── rastreio.py             # Posição no original de cada trecho do texto transformado
 │   ├── resources.py            # Carregamento e indexação das listas/dicionários
 │   ├── text_filters.py         # Heurísticas PF/PJ, regex contextuais e pós-filtros
 │   ├── ui_handlers.py          # Callbacks de interação da interface Gradio
@@ -272,6 +290,7 @@ A lista `nomes_comuns.txt` é propositalmente agressiva para reduzir vazamento d
 │       └── logo.png            # Logotipo oficial do Projeto Sinergia TRF1
 └── tests/
     ├── smoke_test_api.py       # Smoke test automatizado para validação rápida da API REST
+    ├── smoke_test_pdf_tarjado.py    # Smoke test do PDF tarjado
     ├── smoke_test_presidio_rapido.py  # Confere core/presidio_rapido.py contra o Presidio original
     └── regression/             # Suíte de testes de regressão por snapshot
         ├── cases.json
@@ -530,7 +549,7 @@ Nome de magistrado logo depois do rótulo ("Relator", "Rel.", "Min.", "Ministro"
 Ao selecionar ou arrastar de 2 a 5 arquivos (PDF ou `.docx`) de uma vez, a tela mostra a lista do lote; com um só arquivo, nada muda. Os documentos são enviados um por vez a `/api/v1/anonimizar-arquivo`.
 
 - O resultado é **texto anonimizado** (`nome do original_anonimizado.txt`), baixado um a um ou por "Baixar todos". Não há PDF tarjado em lote.
-- Páginas que são imagem ou têm texto ilegível não entram no texto, e a lista informa quais são.
+- Páginas que são imagem ou têm texto ilegível não entram no texto. O documento aparece como **Pronto com ressalva**, com a indicação das páginas, e o contador do lote informa quantos estão assim.
 - **Revisar** abre o documento na tela de sempre, com destaques, nomes manuais, auditoria e, se for PDF, o PDF tarjado. "Voltar ao lote" guarda a revisão.
 - No lote, cada documento tem limite de 400 mil caracteres (`LIMITE_LOTE_CARACTERES` em `core/config.py`); acima disso, envie-o sozinho. O campo `lote=true` do endpoint é o que aplica o limite.
 - Nada fica guardado no servidor: fechar ou recarregar a página perde o lote.
@@ -647,6 +666,8 @@ A suíte de regressão garante que alterações nas listas ou heurísticas não 
 ## 11. Limitações Conhecidas
 
 - Não há OCR para PDFs escaneados (imagem pura)
+- PDF de até 40 MB e 500 páginas; na Interface Web Nativa, o limite de 40 MB vale também para `.docx`. No lote, até 5 arquivos, cada um com até 400 mil caracteres de texto
+- O servidor processa um pedido por vez; os demais aguardam na fila
 - `PERSON` do spaCy não é usado diretamente no pipeline atual
 - Qualidade do texto de entrada (OCR/encoding) impacta fortemente o recall
 - Estratégia lexical por `nomes_comuns.txt` pode causar sobreanonimização em casos ambíguos

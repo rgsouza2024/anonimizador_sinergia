@@ -1,5 +1,5 @@
 # Nome do arquivo: app.py (anonimizador_sinergia)
-# Versão 0.97 - Versão Beta
+# Versão 0.98 - Versão Beta
 
 import asyncio
 import os
